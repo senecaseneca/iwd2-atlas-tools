@@ -77,6 +77,8 @@ create temp view v_actor as
   select upper(a.area) area, a.name actor, upper(a.cre) cre, c.ea, c.cr, c.hp, c.ac from ACT a join cre c on c.resref=upper(a.cre);
 """.replace("ACT a", ACT + " a"))
 
+B.cre_view(db)
+
 # случайные встречи: atlas_are (раскладка iwd2r, схема >=4), иначе старая atlas_ext. active = слот < числа существ точки [I]
 ENC_NEW = HAS_ARE and bool(db.execute("select 1 from r.sqlite_master where name='are_rest_cre'").fetchone())
 ENC_SRC = "atlas_are.db" if ENC_NEW else "atlas_ext.db (старый разбор; rebuild_all.py --only are)"
@@ -194,12 +196,12 @@ if a.cmd == "impact":
     if db.execute("select 1 from cre where resref=?", (R,)).fetchone():
         add("области (актёры)", len(q1("select 1 from v_actor where cre=?")), ", ".join(sorted({r[0] for r in q1("select area from v_actor where cre=?")})))
         add("спавн/отдых областей", len(q1("select 1 from v_enc where cre=?")), ", ".join(sorted({f"{r[0]}/{r[1]}" for r in q1("select area, kind from v_enc where cre=?")})))
-        lc = q1("select dialog, scr_override, scr_combat, scr_special1, death1, death2, death3, f_dead, f_kill from l.link_cre where resref=?")
+        lc = q1("select dialog, scr_override, scr_combat, scr_special1, death1, death2, death3, f_dead, f_kill from v_cre where resref=?")
         if lc:
             dlg, so, sc, s1, d1, d2, d3, fd, fk = lc[0]
-            if dlg: add(f"диалог {dlg}: другие существа с ним", len(q1("select 1 from l.link_cre where dialog=? and resref<>?", (dlg, R))))
+            if dlg: add(f"диалог {dlg}: другие существа с ним", len(q1("select 1 from v_cre where dialog=? and resref<>?", (dlg, R))))
             for sn in (so, sc, s1):
-                if sn and sn.upper() not in ("NONE", ""): add(f"скрипт {sn}: другие существа с ним", len(q1("select 1 from l.link_cre where (scr_override=? or scr_combat=? or scr_special1=?) and resref<>?", (sn, sn, sn, R))))
+                if sn and sn.upper() not in ("NONE", ""): add(f"скрипт {sn}: другие существа с ним", len(q1("select 1 from v_cre where (scr_override=? or scr_combat=? or scr_special1=?) and resref<>?", (sn, sn, sn, R))))
             for v in {d1, d2, d3} - {None, ""}:
                 us = q1("select access, src_type, src from l.link_var_usage where var=?", (v,))
                 add(f"переменная смерти {v}: читают", sum(1 for u in us if u[0] == "read"), ", ".join(sorted({u[2] for u in us if u[0] == "read"})[:12]))
@@ -304,7 +306,7 @@ elif a.cmd == "var":
         for res, st, tr, side, fn, kd, sc in rows[:80]: print(f"| {sc} | {kd} | {fn} | {res} | {st} | {tr} |")
         print()
     for t, sql in (("Диалоги и прочее (legacy link_var_usage)", "select src_type, src, access, fn, n from l.link_var_usage where upper(var)=? and src_type<>'script' order by 1,2"),
-                   ("Переменные смерти существ (link_cre)", "select resref, case when upper(death1)=? then 'death1' when upper(death2)=? then 'death2' when upper(death3)=? then 'death3' when upper(f_dead)=? then 'f_dead' else 'f_kill' end from l.link_cre where upper(death1)=? or upper(death2)=? or upper(death3)=? or upper(f_dead)=? or upper(f_kill)=?")):
+                   ("Переменные смерти существ (CRE)", "select resref, case when upper(death1)=? then 'death1' when upper(death2)=? then 'death2' when upper(death3)=? then 'death3' when upper(f_dead)=? then 'f_dead' else 'f_kill' end from v_cre where upper(death1)=? or upper(death2)=? or upper(death3)=? or upper(f_dead)=? or upper(f_kill)=?")):
         par = (V,) if "link_var_usage" in sql else (V,) * 9
         rows = db.execute(sql, par).fetchall()
         print(f"## {t}: {len(rows)}")

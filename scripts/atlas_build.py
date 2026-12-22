@@ -27,6 +27,7 @@ SCHEMA = """
     create table cre_resist(resref text, kind text, val int);
     create table cre_class(resref text, class text, lvl int);
     create table cre_script(resref text, slot text, off int, script text);
+    create table cre_var(resref text primary key, death1 text, death2 text, death3 text, f_dead int, f_kill int);
     create table cre_spell(resref text, kind text, cls text, lvl int, idx int, spell text, mem int, rem int, ok int);
     create table cre_item(resref text, slot int, item text, c1 int, c2 int, c3 int, flags int);
     create table cre_effect(resref text, opcode int, target int, power int, p1 int, p2 int, timing int, duration int, resource text);
@@ -60,6 +61,9 @@ def ingest(db, ctx, r, b):
         b[0x52], b[0x53], b[0x54], cr, b[0x8A], b[0x266], b[0x267], b[0x268], b[0x269], b[0x26A], b[0x26B],
         b[0x384], b[0x385], b[0x386], b[0x387], b[0x388], b[0x389], b[0x38F], u(0x270), u(0x28), res8(b,0x626), res8(b,0x274),
         res8(b,0x284), u(0x61A), u(0x622), kill, hashlib.sha1(b).hexdigest()))
+    # имя скрипта, death variable, kill variables и флаги (как в legacy 52_parse_cre.py, смещения по iwd2r) [I]
+    s32 = lambda o: b[o:o+32].split(b"\0")[0].decode("cp1251", errors="replace")
+    db.execute("insert into cre_var values(?,?,?,?,?,?)", (r, s32(0x394), s32(0x2AA), s32(0x2CA), b[0x29D], b[0x29E]))
     # все слоты скриптов CRE V2.2; названия special2/special3 — как в legacy 52_parse_cre.py, у IESDP на этих смещениях опечатки [?]; 0x274/0x284/0x294/0x1AC/0x1B4 однозначны
     for off, slot in ((0x274, "override"), (0x27C, "special2"), (0x284, "combat"), (0x28C, "special3"), (0x294, "movement"), (0x1AC, "team"), (0x1B4, "special1")):
         v = res8(b, off).upper()
@@ -133,10 +137,23 @@ LUA_NOTE = {
     "EXMETALV": "метамагия [F, прочитано частично]",
 }
 
+def cre_view(db):
+    """temp view v_cre (замена legacy l.link_cre): cre + cre_script + cre_var; без cre_var (старая atlas_cre.db) -- из l.link_cre."""
+    cols = "dialog scr_override scr_combat scr_special1".split()
+    var = "death1 death2 death3 f_dead f_kill".split()
+    if not db.execute("select 1 from main.sqlite_master where name='cre_var'").fetchone():
+        db.execute("create temp view v_cre as select upper(resref) resref, %s, %s from l.link_cre" % (
+            ", ".join("case upper(%s) when 'NONE' then '' else upper(%s) end %s" % (c, c, c) for c in cols), ", ".join(var)))
+        return
+    slot = lambda s: "coalesce((select script from main.cre_script s where s.resref=c.resref and s.slot='%s'),'') scr_%s" % (s, s)
+    db.execute("create temp view v_cre as select c.resref resref, case upper(c.dialog) when 'NONE' then '' else upper(c.dialog) end dialog, %s, %s "
+               "from main.cre c left join main.cre_var v on v.resref=c.resref" % (", ".join(map(slot, ("override", "combat", "special1"))), ", ".join("v." + c for c in var)))
+
 def boss(a):
     global XP_OFF
     if getattr(a, "normal", False): XP_OFF = 0
     db = sqlite3.connect(a.db); db.create_function("xp", 1, xp); db.execute("attach ? as e", (a.ext,)); db.execute("attach ? as l", (a.links,))
+    cre_view(db)
     _bp = os.path.join(os.path.dirname(os.path.abspath(a.ext)), "atlas_bif.db"); HAS_BIF = os.path.isfile(_bp)
     if HAS_BIF: db.execute("attach ? as b", (_bp,))
     else: db.execute("attach ':memory:' as b"); db.execute("create table b.bif_res(resref text, ext text, bif text)")
@@ -174,7 +191,7 @@ def boss(a):
         ref = r0[0] if r0 else ""
     print(f"\n## Эталон босса: {ref} [F]")
     for r in db.execute("select ea,cr,hp,ac,bab,attacks,fort,refl,will,str,dex,con,xp14,gold,dialog,scr_combat from cre where resref=?", (ref,)): print("поля:", r)
-    for r in db.execute("select death2,death3,f_dead,f_kill from l.link_cre where upper(resref)=?", (ref,)): print("death-переменная / kill-переменные / флаги [F]:", r)
+    for r in db.execute("select death2,death3,f_dead,f_kill from v_cre where resref=?", (ref,)): print("death-переменная / kill-переменные / флаги [F]:", r)
     g = db.execute("select gold, xp14, cr, ea from cre where resref=?", (ref,)).fetchone()
     if g:
         pool = xp(g[2]); items_n, items_p = db.execute("select count(*), coalesce(sum(t.price),0) from cre_item i left join e.itm t on upper(t.resref)=upper(i.item) where i.resref=?", (ref,)).fetchone()
@@ -251,7 +268,7 @@ def boss(a):
         nr = len([x for x in g[1].split(";") if x]); nw = len([x for x in g[2].split(";") if x])
         print(f"| {var} | {scope} | {'/'.join(sorted(acc))} | {', '.join(sorted(scs))[:50]} | {g[0]} | {nr}/{nw} |")
     print("\nПеременные смерти существ области и кто их читает:")
-    for r in db.execute("select distinct k.death2 from l.link_cre k where upper(k.resref) in (select upper(cre) from l.link_are_actor where upper(area)=?) and k.death2 not in ('','None')", (A,)):
+    for r in db.execute("select distinct k.death2 from v_cre k where upper(k.resref) in (select upper(cre) from l.link_are_actor where upper(area)=?) and k.death2 not in ('','None')", (A,)):
         g = db.execute("select status,readers,writers from l.link_var_registry where upper(var)=upper(?)", (r[0],)).fetchone()
         print("-", r[0], g)
     print("\nДиалоги, привязанные к области:", sorted({r[0] for r in db.execute("select dlg from l.link_dlg_place where upper(area)=?", (A,))}))

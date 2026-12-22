@@ -78,16 +78,18 @@ else:
 db = sqlite3.connect(a.db)
 if not db.execute("select 1 from sqlite_master where name='cre'").fetchone(): db.executescript(B.SCHEMA)
 ctx = B.load_ctx(ov)
+no_var = not db.execute("select 1 from sqlite_master where name='cre_var'").fetchone()  # старая база: нужен полный пересбор
+if no_var: db.execute("create table cre_var(resref text primary key, death1 text, death2 text, death3 text, f_dead int, f_kill int)")
 todo = [k[:-4] for k in (added + changed) if k.endswith(".CRE")]
 gone = [k[:-4] for k in removed if k.endswith(".CRE")]
 # изменения таблиц-справочников => пересбор всех CRE (индексы спеллов/CR)
 tables_changed = [k for k in added + changed if k in ("LISTSPLL.2DA","LISTINNT.2DA","LISTSONG.2DA","LISTSHAP.2DA","MONCRATE.2DA")]
-if tables_changed or not prev or not db.execute("select count(*) from cre").fetchone()[0]:
+if no_var or tables_changed or not prev or not db.execute("select count(*) from cre").fetchone()[0]:
     todo = [f[:-4].upper() for f in os.listdir(ov) if f.upper().endswith(".CRE")]
-    out.append(f"Полный пересбор CRE: {'изменились справочники ' + ', '.join(tables_changed) if tables_changed else 'пустая база/первый запуск'}.\n")
+    out.append(f"Полный пересбор CRE: {'изменились справочники ' + ', '.join(tables_changed) if tables_changed else 'старая схема или пустая база/первый запуск'}.\n")
 n_ok = 0
 for r in sorted(set(todo) | set(gone)):
-    for t in ("cre", "cre_resist", "cre_class", "cre_spell", "cre_item", "cre_effect"): db.execute(f"delete from {t} where resref=?", (r,))
+    for t in ("cre", "cre_resist", "cre_class", "cre_spell", "cre_item", "cre_effect", "cre_script", "cre_var"): db.execute(f"delete from {t} where resref=?", (r,))
 for r in sorted(set(todo)):
     fp = next((os.path.join(ov, f) for f in os.listdir(ov) if f.upper() == r + ".CRE"), None)
     if fp and B.ingest(db, ctx, r, open(fp, "rb").read()): n_ok += 1
