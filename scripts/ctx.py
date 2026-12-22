@@ -91,6 +91,20 @@ def enc_rows(where, val, lim=60):
         if len(rows) > lim: print(f"… ещё {len(rows)-lim} (полный список: ctx.py sql по v_enc)")
     print()
 
+def script_spawns(A):
+    """CRE, создаваемые скриптами области и актёров (k.bcs_ref kind='cre'). Скрипты регионов/дверей/контейнеров и диалоги не входят."""
+    src = {}
+    r = db.execute("select upper(script) from e.are where upper(area)=?", (A,)).fetchone()
+    if r and r[0] and r[0] != "NONE": src[r[0]] = "область"
+    if HAS_ARE:
+        for (x,) in db.execute("select distinct upper(script) from r.are_script where upper(area)=?", (A,)): src.setdefault(x, "актёр")
+    for (x,) in db.execute("select distinct upper(s.script) from v_actor v join cre_script s on s.resref=v.cre where v.area=?", (A,)): src.setdefault(x, "CRE актёра")
+    out = []
+    for x, how in sorted(src.items()):
+        for val, fn, n in db.execute("select upper(val), fn, count(*) from k.bcs_ref where res=? and kind='cre' group by 1, 2", (x,)):
+            out.append((val, x, how, fn, n))
+    return sorted(out)
+
 if a.cmd == "uses": a.cmd = "refs"  # uses = refs (одно и то же: кто ссылается на ресурс)
 if a.cmd in ("get", "similar"):
     R = a.resref.upper()
@@ -137,6 +151,13 @@ if a.cmd in ("get", "similar"):
             ar = db.execute("select * from e.are where upper(area)=?", (R,)).fetchone()
             print(f"## ARE [F] {ar}\nАктёров: {db.execute('select count(*) from v_actor where area=?', (R,)).fetchone()[0]}; CR существ: {db.execute('select min(cr), max(cr) from v_actor where area=?', (R,)).fetchone()}\n")
             enc_rows("area", R)
+            if HAS_BCS:
+                rows = script_spawns(R)
+                print(f"## Создаются скриптами [F: текст скрипта; выполняется ли блок — [?]]: {len(rows)}\n| CRE | скрипт | откуда скрипт | действие | раз в тексте |\n|---|---|---|---|---|")
+                for r in rows[:80]: print("|", " | ".join(map(str, r)), "|")
+                if len(rows) > 80: print(f"… ещё {len(rows)-80}")
+                print("\nНе включены скрипты регионов, дверей, контейнеров и действия диалогов [?]")
+            else: print("Скрипты: atlas_bcs.db нет (rebuild_all.py --only bcs) [?]")
     else:  # similar
         print(f"# Похожие на {R} [F; критерии ниже — [I], не метка игры]\n")
         if "CRE" in types:
@@ -392,6 +413,16 @@ elif a.cmd == "forest":
         nd = db.execute("select rest_disabled from e.are where upper(area)=?", (A,)).fetchone()[0]
         for (c,) in db.execute("select cr from v_actor where area=? and ea>200 and hp<900", (A,)): allcr[c] += 1
         print(f"| {A} | {r[0]} | {r[1] if r[0] else '—'}–{r[2] if r[0] else '—'} | {r[3] or '—'} | {r[4] or 0} | {rest} | {spn} | {nd} |")
+    if HAS_BCS:
+        print("\n## Существа, создаваемые скриптами области и актёров [F: текст; выполняется ли блок — [?]]\n| область | CRE (имя, CR, EA) |\n|---|---|")
+        for A in areas:
+            names = []
+            for c in sorted({r[0] for r in script_spawns(A)}):
+                i = db.execute("select coalesce(name,''), cr, ea from v_creature where resref=?", (c,)).fetchone()
+                names.append(f"{c} ({i[0]}, CR{i[1]}, EA{i[2]})" if i else f"{c} (нет в cre)")
+            if names: print(f"| {A} | {'; '.join(names)} |")
+        print("\nНе включены скрипты регионов, дверей, контейнеров и действия диалогов [?]")
+    else: print("\nСкрипты: atlas_bcs.db нет (rebuild_all.py --only bcs) [?]")
     print("\n## Распределение CR врагов во всех лесных областях [F]\n| CR | штук |\n|---|---|")
     for c, n in sorted(allcr.items()): print(f"| {c} | {n} |")
     print("\n## Типы существ в лесных областях (имя, CR, сколько раз) [F]\n| имя | CRE | CR | HP | раз | области |\n|---|---|---|---|---|---|")
