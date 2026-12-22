@@ -70,6 +70,27 @@ create temp view v_actor as
   select upper(a.area) area, a.name actor, upper(a.cre) cre, c.ea, c.cr, c.hp, c.ac from l.link_are_actor a join cre c on c.resref=upper(a.cre);
 """)
 
+# случайные встречи: atlas_are (раскладка iwd2r, схема >=4), иначе старая atlas_ext. active = слот < числа существ точки [I]
+ENC_NEW = HAS_ARE and bool(db.execute("select 1 from r.sqlite_master where name='are_rest_cre'").fetchone())
+ENC_SRC = "atlas_are.db" if ENC_NEW else "atlas_ext.db (старый разбор; rebuild_all.py --only are)"
+_s, _cre, _n, _on, _w = ("r", "c.cre", "s.n_cre", "s.activated", "c.weight") if ENC_NEW else ("e", "c.ref", "s.n_count", "s.enabled", "null")
+db.executescript(f"""
+create temp view v_enc as
+  select upper(c.area) area, 'спавн' kind, s.name point, c.slot, upper({_cre}) cre, {_w} weight, c.slot<{_n} active, {_on} enabled, s.prob_day, s.prob_night
+    from {_s}.are_spawn_cre c join {_s}.are_spawn s on s.area=c.area and s.idx=c.idx
+  union all select upper(c.area), 'отдых', s.name, c.slot, upper({_cre}), {_w}, c.slot<{_n}, {_on}, s.prob_day, s.prob_night
+    from {_s}.are_rest_cre c join {_s}.are_rest s on s.area=c.area;
+""")
+ENC_HDR = "| область | вид | точка | слот | CRE | вес | действующий | вкл | % днём | % ночью |\n|" + "---|" * 10
+def enc_rows(where, val, lim=60):
+    rows = db.execute(f"select area, kind, point, slot, cre, weight, active, enabled, prob_day, prob_night from v_enc where {where}=? order by area, kind, point, slot", (val,)).fetchall()
+    print(f"## Случайные встречи (спавн/отдых), источник {ENC_SRC}: {len(rows)}")
+    if rows:
+        print(ENC_HDR)
+        for r in rows[:lim]: print("| " + " | ".join("" if x is None else str(x) for x in r) + " |")
+        if len(rows) > lim: print(f"… ещё {len(rows)-lim} (полный список: ctx.py sql по v_enc)")
+    print()
+
 if a.cmd == "uses": a.cmd = "refs"  # uses = refs (одно и то же: кто ссылается на ресурс)
 if a.cmd in ("get", "similar"):
     R = a.resref.upper()
@@ -92,6 +113,7 @@ if a.cmd in ("get", "similar"):
             for k, v in zip(("имя", "CR", "HP", "AC", "EA", "раса", "класс", "gold(поле)", "XP пула партии (HoF)", "scr_override", "scr_combat", "dialog"), c): print(f"| {k} | {v} |")
             print("\nКлассы:", db.execute("select group_concat(class||':'||lvl) from cre_class where resref=?", (R,)).fetchone()[0])
             print("Где стоит:", db.execute("select group_concat(area||'/'||actor) from v_actor where cre=?", (R,)).fetchone()[0])
+            print(f"Случайные встречи ({ENC_SRC}):", db.execute("select group_concat(distinct area||'/'||kind) from v_enc where cre=? and active", (R,)).fetchone()[0])
             print("\n### Предметы в слотах (файл: override|BIF|нет → ключ RT?)")
             for slot, it in db.execute("select slot, item from cre_item where resref=?", (R,)).fetchall():
                 lay = [r[0] for r in db.execute("select distinct layer from e.res where upper(resref)=? and ext='.itm'", (it.upper(),))]
@@ -113,7 +135,8 @@ if a.cmd in ("get", "similar"):
             print(f"## STO [F] {st}\n| предмет | запас | бесконечно |\n|---|---|---|"); [print("|", " | ".join(map(str, r)), "|") for r in db.execute("select item, stock, infinite from e.sto_sale where upper(store)=? order by seq", (R,))]
         if "ARE" in types:
             ar = db.execute("select * from e.are where upper(area)=?", (R,)).fetchone()
-            print(f"## ARE [F] {ar}\nАктёров: {db.execute('select count(*) from v_actor where area=?', (R,)).fetchone()[0]}; CR существ: {db.execute('select min(cr), max(cr) from v_actor where area=?', (R,)).fetchone()}")
+            print(f"## ARE [F] {ar}\nАктёров: {db.execute('select count(*) from v_actor where area=?', (R,)).fetchone()[0]}; CR существ: {db.execute('select min(cr), max(cr) from v_actor where area=?', (R,)).fetchone()}\n")
+            enc_rows("area", R)
     else:  # similar
         print(f"# Похожие на {R} [F; критерии ниже — [I], не метка игры]\n")
         if "CRE" in types:
@@ -142,7 +165,7 @@ if a.cmd == "impact":
     def add(what, n, detail=""): rows.append((what, n, detail))
     if db.execute("select 1 from cre where resref=?", (R,)).fetchone():
         add("области (актёры)", len(q1("select 1 from v_actor where cre=?")), ", ".join(sorted({r[0] for r in q1("select area from v_actor where cre=?")})))
-        add("спавн/отдых областей", db.execute("select (select count(*) from e.are_spawn_cre where ref=?)+(select count(*) from e.are_rest_cre where ref=?)", (R, R)).fetchone()[0])
+        add("спавн/отдых областей", len(q1("select 1 from v_enc where cre=?")), ", ".join(sorted({f"{r[0]}/{r[1]}" for r in q1("select area, kind from v_enc where cre=?")})))
         lc = q1("select dialog, scr_override, scr_combat, scr_special1, death1, death2, death3, f_dead, f_kill from l.link_cre where resref=?")
         if lc:
             dlg, so, sc, s1, d1, d2, d3, fd, fk = lc[0]
@@ -219,6 +242,7 @@ elif a.cmd == "refs":
     tbl("Заклинание/умение: у каких существ", ["CRE", "имя", "вид"], "select s.resref, n.name, s.kind from cre_spell s left join e.cre_name n on upper(n.resref)=s.resref where upper(s.spell)=? order by 1")
     tbl("Ресурс как цель эффекта (опкод 500/402/146/147…)", ["источник", "ресурс-источник", "опкод", "p1"], "select src, resref, opcode, p1 from v_effect where upper(resource)=? order by 1,2")
     tbl("Существо: где стоит в областях", ["область", "актёр", "EA"], "select area, actor, ea from v_actor where cre=? order by 1")
+    if db.execute("select 1 from v_enc where cre=?", (R,)).fetchone(): enc_rows("cre", R)
     tbl("Диалоги: эффекты/действия со ссылкой", ["диалог", "состояние", "вид", "arg1", "arg2"], "select dlg, state, kind, arg1, arg2 from l.link_dlg_effect where upper(arg1)=? or upper(arg2)=? or upper(arg3)=?", (R, R, R))
     tbl("Скрипты: эффекты и ссылки", ["скрипт", "блок", "вид", "fn", "arg1"], "select script, block, kind, fn, arg1 from l.link_script_effect where upper(arg1)=? or upper(arg2)=? or upper(arg3)=? union select script, block, kind, fn, arg1 from l.link_script_ref where upper(arg1)=?", (R, R, R, R))
     tbl("Существа, у которых это значение стоит в слоте скрипта (cre_script)", ["существо", "слот", "смещение"], "select resref, slot, printf('0x%X', off) from cre_script where script=? order by resref, slot limit 200", (R,))
@@ -363,8 +387,8 @@ elif a.cmd == "forest":
     allcr = collections.Counter()
     for A in areas:
         r = db.execute("select count(*), min(cr), max(cr), round(avg(hp)), sum(xp(cr)) from v_actor where area=? and ea>200 and hp<900", (A,)).fetchone()
-        rest = db.execute("select group_concat(distinct ref) from e.are_rest_cre where upper(area)=?", (A,)).fetchone()[0] or "—"
-        spn = db.execute("select count(*) from e.are_spawn where upper(area)=?", (A,)).fetchone()[0]
+        rest = db.execute("select group_concat(distinct cre) from v_enc where area=? and kind='отдых' and active", (A,)).fetchone()[0] or "—"
+        spn = db.execute(f"select count(*) from {_s}.are_spawn where upper(area)=?", (A,)).fetchone()[0]
         nd = db.execute("select rest_disabled from e.are where upper(area)=?", (A,)).fetchone()[0]
         for (c,) in db.execute("select cr from v_actor where area=? and ea>200 and hp<900", (A,)): allcr[c] += 1
         print(f"| {A} | {r[0]} | {r[1] if r[0] else '—'}–{r[2] if r[0] else '—'} | {r[3] or '—'} | {r[4] or 0} | {rest} | {spn} | {nd} |")
