@@ -59,16 +59,23 @@ _xp = os.path.join(a.dir, "atlas_ids.db")
 if os.path.isfile(_xp): db.execute("attach database ? as x", ("file:%s?mode=ro" % _xp.replace("\\", "/"),))  # IDS игры: x.ids_file/ids_sym
 if HAS_DLG: db.execute("attach database ? as d", ("file:%s?mode=ro" % _dp.replace("\\", "/"),))  # разбор DLG: d.dlg_file/dlg_state/dlg_trans/dlg_ref
 if HAS_BCS: db.execute("attach database ? as k", ("file:%s?mode=ro" % _kp.replace("\\", "/"),))  # разбор BCS: k.bcs_script/bcs_cond/bcs_act/bcs_ref
+# актёры областей: свой разбор ARE (r.are_actor), без него -- legacy link_are_actor
+ACT = "r.are_actor" if HAS_ARE else "l.link_are_actor"
+def area_script(A):
+    """Скрипт области: r.are_file.script (схема >=5), иначе e.are.script."""
+    new = HAS_ARE and any(x[1] == "script" for x in db.execute("pragma r.table_info(are_file)"))
+    r = db.execute("select upper(script) from %s=?" % ("r.are_file where res" if new else "e.are where upper(area)"), (A,)).fetchone()
+    return r[0] if r and r[0] and r[0] != "NONE" else ""
 db.executescript("""
 create temp view v_effect as
   select 'itm' src, resref, grp, ab, seq, opcode, target, power, p1, p2, timing, duration, resource, dice_thrown, dice_sides from e.itm_effect
   union all select 'spl', resref, grp, ab, seq, opcode, target, power, p1, p2, timing, duration, resource, dice_thrown, dice_sides from s.spl_effect;
 create temp view v_creature as
-  select c.*, n.name, (select group_concat(distinct upper(area)) from l.link_are_actor a where upper(a.cre)=c.resref) areas,
+  select c.*, n.name, (select group_concat(distinct upper(area)) from ACT a where upper(a.cre)=c.resref) areas,
          xp(c.cr) xp_party from cre c left join e.cre_name n on upper(n.resref)=c.resref;
 create temp view v_actor as
-  select upper(a.area) area, a.name actor, upper(a.cre) cre, c.ea, c.cr, c.hp, c.ac from l.link_are_actor a join cre c on c.resref=upper(a.cre);
-""")
+  select upper(a.area) area, a.name actor, upper(a.cre) cre, c.ea, c.cr, c.hp, c.ac from ACT a join cre c on c.resref=upper(a.cre);
+""".replace("ACT a", ACT + " a"))
 
 # случайные встречи: atlas_are (раскладка iwd2r, схема >=4), иначе старая atlas_ext. active = слот < числа существ точки [I]
 ENC_NEW = HAS_ARE and bool(db.execute("select 1 from r.sqlite_master where name='are_rest_cre'").fetchone())
@@ -94,8 +101,8 @@ def enc_rows(where, val, lim=60):
 def script_spawns(A):
     """CRE, создаваемые скриптами области и актёров (k.bcs_ref kind='cre'). Скрипты регионов/дверей/контейнеров и диалоги не входят."""
     src = {}
-    r = db.execute("select upper(script) from e.are where upper(area)=?", (A,)).fetchone()
-    if r and r[0] and r[0] != "NONE": src[r[0]] = "область"
+    x = area_script(A)
+    if x: src[x] = "область"
     if HAS_ARE:
         for (x,) in db.execute("select distinct upper(script) from r.are_script where upper(area)=?", (A,)): src.setdefault(x, "актёр")
     for (x,) in db.execute("select distinct upper(s.script) from v_actor v join cre_script s on s.resref=v.cre where v.area=?", (A,)): src.setdefault(x, "CRE актёра")

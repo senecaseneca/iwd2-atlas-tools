@@ -2,13 +2,13 @@
 """us_are_parse.py: ARE V9.1 из игры (override поверх BIF) -> atlas_are.db.
 Read-only по игре. Запуск:
   py us_are_parse.py --game "C:\\Games\\Icewind Dale 2 (ReBuild)" --out C:\\Games\\IWD2_Atlas_Tools\\atlas_are.db
-Таблицы: are_file(res,layer,has_bif,size,ver,n_actors,err,lvl2,lvl3) -- lvl2/lvl3 = байты заголовка 0x54/0x55 (пороги среднего уровня партии для уровней области 2/3, iwd2r CGameArea::Unmarshal) [F код T3]; вид v_are_actor (area_diff_mask, sp_l1..3), are_actor(area,idx,name,x,y,flags,diff,cre,dialog,emb_off,emb_size),
+Таблицы: are_file(res,layer,has_bif,size,ver,n_actors,err,lvl2,lvl3,script) -- script = скрипт области, resref по смещению 0xA4 (NONE/пусто -> ''); lvl2/lvl3 = байты заголовка 0x54/0x55 (пороги среднего уровня партии для уровней области 2/3, iwd2r CGameArea::Unmarshal) [F код T3]; вид v_are_actor (area_diff_mask, sp_l1..3), are_actor(area,idx,name,x,y,flags,diff,cre,dialog,emb_off,emb_size),
          are_script(area,idx,name,cre,src,off,slot,script) -- src 'actor' (слоты записи актёра ARE) или 'embedded' (слоты встроенного CRE).
 Смещения: заголовок 0x64 (актёры, dword), 0x68 (число, word); запись 0x110; диалог +0x48; слоты скриптов +0x50..+0x78 и +0x90;
 CRE +0x80; встроенный CRE +0x88 (смещение, размер) [F, IESDP ARE V9.1 + legacy 53_parse_are_actors.py].
 Имена слотов актёра (override/special3/special2/combat/movement/team/special1) взяты из legacy-парсера -- [?] по смещениям."""
 import argparse, os, sqlite3, struct, sys, time
-SCHEMA = "4"
+SCHEMA = "5"
 ACT_SLOTS = [(0x50, 'override'), (0x58, 'special3'), (0x60, 'special2'), (0x68, 'combat'), (0x70, 'movement'), (0x78, 'team'), (0x90, 'special1')]
 CRE_SLOTS = [(0x274, 'override'), (0x27C, 'special2'), (0x284, 'combat'), (0x28C, 'special3'), (0x294, 'movement'), (0x1AC, 'team'), (0x1B4, 'special1')]
 
@@ -17,6 +17,11 @@ def res8(b, o):
     r = b[o:o + 8].split(b'\0')[0]
     try: return r.decode('ascii').upper()
     except Exception: return '?BAD?'
+
+
+def area_script(b):
+    s = res8(b, 0xA4)
+    return '' if s == 'NONE' else s
 
 
 def parse_are(res, b):
@@ -101,7 +106,7 @@ def main():
     if os.path.exists(tmp): os.remove(tmp)
     db = sqlite3.connect(tmp)
     db.executescript("""
-create table are_file(res text primary key, layer text, has_bif int, size int, ver text, n_actors int, err text, lvl2 int, lvl3 int);
+create table are_file(res text primary key, layer text, has_bif int, size int, ver text, n_actors int, err text, lvl2 int, lvl3 int, script text);
 create table are_actor(area text, idx int, name text, x int, y int, flags int, diff int, cre text, dialog text, emb_off int, emb_size int);
 create table are_spawn(area text, idx int, name text, x int, y int, n_cre int, difficulty int, rate int, flags int, lifespan int, hunt int, follow int, max_type int, activated int, tod int, prob_day int, prob_night int, frequency int, countdown int);
 create table are_spawn_cre(area text, idx int, slot int, cre text, weight int);
@@ -128,7 +133,7 @@ create view v_are_actor as select a.*, a.diff area_diff_mask,
             ver, acts, scr = parse_are(r, data)
         except ValueError as e:
             db.execute('insert into are_file(res,layer,has_bif,size,ver,n_actors,err) values(?,?,?,?,?,?,?)', (r, lay, hb, len(data), '', 0, str(e))); nerr += 1; continue
-        db.execute('insert into are_file values(?,?,?,?,?,?,?,?,?)', (r, lay, hb, len(data), ver, len(acts), '', data[0x54], data[0x55]))
+        db.execute('insert into are_file values(?,?,?,?,?,?,?,?,?,?)', (r, lay, hb, len(data), ver, len(acts), '', data[0x54], data[0x55], area_script(data)))
         db.executemany('insert into are_actor values(?,?,?,?,?,?,?,?,?,?,?)', acts)
         try: sps, scs = parse_spawn(r, data)
         except ValueError as e: sps, scs = [], []; print('спавн', r, e); nerr += 1
