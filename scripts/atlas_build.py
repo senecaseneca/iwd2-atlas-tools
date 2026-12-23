@@ -239,7 +239,7 @@ def boss(a):
     if os.path.isfile(_rp):  # свой разбор ARE вместо legacy link_are_actor
         db.execute("attach ? as r", (_rp,))
         db.execute("create temp view v_aa as select area, cre from r.are_actor")
-        db.execute("create temp view v_ascr as select area, script from r.are_script where src='actor'")
+        db.execute("create temp view v_ascr as select area, script from r.are_script where src in ('actor','region','door','container')")
         db.execute("create temp view v_dlgplace as select a.area, case when upper(a.dialog) not in ('','NONE') then upper(a.dialog) else upper(c.dialog) end dlg "
                    "from r.are_actor a left join main.cre c on c.resref=upper(a.cre)")
     else:

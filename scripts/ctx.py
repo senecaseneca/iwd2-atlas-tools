@@ -103,13 +103,17 @@ def enc_rows(where, val, lim=60):
         if len(rows) > lim: print(f"… ещё {len(rows)-lim} (полный список: ctx.py sql по v_enc)")
     print()
 
+HAS_OBJ = HAS_ARE and bool(db.execute("select 1 from r.sqlite_master where name='are_region'").fetchone())  # схема ARE >=6
+NOT_COVERED = "\nНе включены действия диалогов [?]" if HAS_OBJ else "\nНе включены скрипты регионов, дверей, контейнеров (atlas_are.db старой схемы: rebuild_all.py --only are) и действия диалогов [?]"
+
 def script_spawns(A):
-    """CRE, создаваемые скриптами области и актёров (k.bcs_ref kind='cre'). Скрипты регионов/дверей/контейнеров и диалоги не входят."""
+    """CRE, создаваемые скриптами области, актёров, регионов, дверей и контейнеров (k.bcs_ref kind='cre'). Диалоги не входят."""
     src = {}
     x = area_script(A)
     if x: src[x] = "область"
     if HAS_ARE:
-        for (x,) in db.execute("select distinct upper(script) from r.are_script where upper(area)=?", (A,)): src.setdefault(x, "актёр")
+        for x, k in db.execute("select distinct upper(script), src from r.are_script where upper(area)=? order by src", (A,)):
+            src.setdefault(x, {"region": "регион", "door": "дверь", "container": "контейнер"}.get(k, "актёр"))
     for (x,) in db.execute("select distinct upper(s.script) from v_actor v join cre_script s on s.resref=v.cre where v.area=?", (A,)): src.setdefault(x, "CRE актёра")
     out = []
     for x, how in sorted(src.items()):
@@ -169,7 +173,7 @@ if a.cmd in ("get", "similar"):
                 print(f"## Создаются скриптами [F: текст скрипта; выполняется ли блок — [?]]: {len(rows)}\n| CRE | скрипт | откуда скрипт | действие | раз в тексте |\n|---|---|---|---|---|")
                 for r in rows[:80]: print("|", " | ".join(map(str, r)), "|")
                 if len(rows) > 80: print(f"… ещё {len(rows)-80}")
-                print("\nНе включены скрипты регионов, дверей, контейнеров и действия диалогов [?]")
+                print(NOT_COVERED)
             else: print("Скрипты: atlas_bcs.db нет (rebuild_all.py --only bcs) [?]")
     else:  # similar
         print(f"# Похожие на {R} [F; критерии ниже — [I], не метка игры]\n")
@@ -284,7 +288,7 @@ elif a.cmd == "refs":
     if not HAS_BCS: tbl("Скрипты: эффекты и ссылки", ["скрипт", "блок", "вид", "fn", "arg1"], "select script, block, kind, fn, arg1 from l.link_script_effect where upper(arg1)=? or upper(arg2)=? or upper(arg3)=? union select script, block, kind, fn, arg1 from l.link_script_ref where upper(arg1)=?", (R, R, R, R))
     tbl("Существа, у которых это значение стоит в слоте скрипта (cre_script)", ["существо", "слот", "смещение"], "select resref, slot, printf('0x%X', off) from cre_script where script=? order by resref, slot limit 200", (R,))
     if HAS_ARE:
-        tbl("Актёры ARE, у которых это значение стоит в слоте скрипта (atlas_are, override+BIF)", ["область", "актёр", "CRE", "источник", "слот"], "select area, name, cre, src, slot from r.are_script where script=? order by area, idx limit 300", (R,))
+        tbl("Объекты ARE, у которых это значение стоит в слоте скрипта (atlas_are, override+BIF)", ["область", "объект", "CRE", "источник", "слот"], "select area, name, cre, src, slot from r.are_script where script=? order by area, idx limit 300", (R,))
     else:
         print("ARE: atlas_are.db нет (rebuild_all.py --only are) [?]\n")
     if os.path.isfile(os.path.join(a.dir, "atlas_2da.db")):
@@ -391,7 +395,7 @@ elif a.cmd == "chain":
         for it, f in sorted(items.items()): print(f"| {it} | {', '.join(sorted(f))} |")
         print()
     cre_c = [(r[0], r[1]) for r in db.execute("select resref, slot from cre_script where upper(script)=? order by resref, slot", (R,))]
-    are_c = [r for r in db.execute("select s.area, s.idx, s.name, s.cre, s.slot, a.diff from r.are_script s join r.are_actor a on a.area=s.area and a.idx=s.idx where upper(s.script)=? order by s.area, s.idx", (R,))] if HAS_ARE else []
+    are_c = [r for r in db.execute("select s.area, s.idx, s.name, s.cre, s.slot, a.diff from r.are_script s join r.are_actor a on a.area=s.area and a.idx=s.idx where upper(s.script)=? and s.src in ('actor','embedded') order by s.area, s.idx", (R,))] if HAS_ARE else []
     print("## CARRIED: кто держит скрипт в слоте")
     print(f"- существ CRE: {len(cre_c)} (разных {len({c for c, _ in cre_c})}); актёров ARE: {len(are_c)}" + ("" if HAS_ARE else " [atlas_are.db нет: rebuild_all.py --only are]"))
     ch = db.execute("select distinct res, fn from k.bcs_ref where kind='script' and upper(val)=?", (R,)).fetchall()
@@ -431,14 +435,14 @@ elif a.cmd == "forest":
         for (c,) in db.execute("select cr from v_actor where area=? and ea>200 and hp<900", (A,)): allcr[c] += 1
         print(f"| {A} | {r[0]} | {r[1] if r[0] else '—'}–{r[2] if r[0] else '—'} | {r[3] or '—'} | {r[4] or 0} | {rest} | {spn} | {nd} |")
     if HAS_BCS:
-        print("\n## Существа, создаваемые скриптами области и актёров [F: текст; выполняется ли блок — [?]]\n| область | CRE (имя, CR, EA) |\n|---|---|")
+        print("\n## Существа, создаваемые скриптами области и её объектов [F: текст; выполняется ли блок — [?]]\n| область | CRE (имя, CR, EA) |\n|---|---|")
         for A in areas:
             names = []
             for c in sorted({r[0] for r in script_spawns(A)}):
                 i = db.execute("select coalesce(name,''), cr, ea from v_creature where resref=?", (c,)).fetchone()
                 names.append(f"{c} ({i[0]}, CR{i[1]}, EA{i[2]})" if i else f"{c} (нет в cre)")
             if names: print(f"| {A} | {'; '.join(names)} |")
-        print("\nНе включены скрипты регионов, дверей, контейнеров и действия диалогов [?]")
+        print(NOT_COVERED)
     else: print("\nСкрипты: atlas_bcs.db нет (rebuild_all.py --only bcs) [?]")
     print("\n## Распределение CR врагов во всех лесных областях [F]\n| CR | штук |\n|---|---|")
     for c, n in sorted(allcr.items()): print(f"| {c} | {n} |")
