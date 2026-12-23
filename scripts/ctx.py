@@ -23,7 +23,9 @@ p = sp.add_parser("var"); p.add_argument("name")
 p = sp.add_parser("script"); p.add_argument("resref")
 p = sp.add_parser("lua"); p.add_argument("name"); p.add_argument("--n", type=int, default=20)
 p = sp.add_parser("chain"); p.add_argument("resref"); p.add_argument("--n", type=int, default=6)
-p = sp.add_parser("sql"); p.add_argument("query")
+p = sp.add_parser("sql"); p.add_argument("query"); p.add_argument("--limit", type=int, default=0)
+p = sp.add_parser("schema"); p.add_argument("table", nargs="?", default="")
+p = sp.add_parser("search"); p.add_argument("text"); p.add_argument("--kind", default=""); p.add_argument("--n", type=int, default=20)
 a = ap.parse_args()
 if a.normal: B.XP_OFF = 0
 if a.out: sys.stdout = open(a.out, "w", encoding="utf-8")
@@ -248,8 +250,40 @@ if a.cmd == "manifest":
     print("\n## Строк в таблицах\n| база | таблица | строк |\n|---|---|---|")
     for r in m.execute("select * from table_counts"): print("|", " | ".join(map(str, r)), "|")
 elif a.cmd == "sql":
-    cur = db.execute(a.query); print(" | ".join(d[0] for d in cur.description))
-    for r in cur.fetchall(): print(" | ".join(map(str, r)))
+    # только чтение: ATTACH, запись, PRAGMA и прочее отклоняются до выполнения запроса
+    ok = (sqlite3.SQLITE_SELECT, sqlite3.SQLITE_READ, sqlite3.SQLITE_FUNCTION, sqlite3.SQLITE_RECURSIVE)
+    db.set_authorizer(lambda action, *x: sqlite3.SQLITE_OK if action in ok else sqlite3.SQLITE_DENY)
+    try:
+        cur = db.execute(a.query)
+        if not cur.description: sys.exit("СТОП: нужен запрос SELECT")
+        print(" | ".join(d[0] for d in cur.description))
+        for i, r in enumerate(cur):
+            if a.limit and i >= a.limit: print(f"… обрезано на {a.limit} строках, это не полный результат: сузь запрос (WHERE, LIMIT/OFFSET)"); break
+            print(" | ".join(map(str, r)))
+    except sqlite3.Error as e: sys.exit(f"СТОП: SQL: {e}")
+elif a.cmd == "schema":
+    dbs = [x[1] for x in db.execute("pragma database_list")]
+    for al in dbs:
+        for (t,) in db.execute(f"select name from {al}.sqlite_{'temp_' if al == 'temp' else ''}master where type in ('table','view') order by name" if al != "temp" else "select name from sqlite_temp_master where type in ('table','view') order by name").fetchall():
+            cols = [c[1] for c in db.execute(f"pragma {al}.table_info({t})")]
+            if not a.table: print(f"{al}.{t}({', '.join(cols)})")
+            elif a.table.lower() in (t.lower(), f"{al}.{t}".lower()): print(f"{al}.{t}({', '.join(cols)})")
+elif a.cmd == "search":
+    db.create_function("cf", 1, lambda v: str(v).casefold() if v is not None else "")
+    T = a.text.casefold()
+    sources = (("CRE", "select c.resref, n.name from cre c left join e.cre_name n on upper(n.resref)=c.resref"),
+               ("ITM", "select upper(resref), name from e.itm"), ("SPL", "select resref, name from s.spl"),
+               ("STO", "select upper(resref), name from e.sto"), ("ARE", "select upper(area), '' from e.are"))
+    if HAS_BCS: sources += (("BCS", "select res, '' from k.bcs_script"),)
+    if HAS_DLG: sources += (("DLG", "select res, '' from d.dlg_file"),)
+    want = a.kind.upper()
+    for kind, q in sources:
+        if want and kind != want: continue
+        w = f"with q(res, name) as ({q}) select res, name from q where instr(cf(res), ?) or instr(cf(name), ?)"
+        total = db.execute(f"select count(*) from ({w})", (T, T)).fetchone()[0]
+        if not total: continue
+        print(f"## {kind}: {total}" + (f" (показано {a.n})" if total > a.n else ""))
+        for r in db.execute(w + " order by res limit ?", (T, T, a.n)): print(f"{r[0]} | {r[1] or ''}")
 elif a.cmd == "dangling":
     bp = os.path.join(a.dir, "atlas_bif.db")
     if not os.path.isfile(bp): sys.exit("СТОП: нет atlas_bif.db (py scripts\\us_key_index.py ...)")
