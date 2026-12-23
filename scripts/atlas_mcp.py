@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # atlas_mcp.py: локальный MCP-сервер Atlas (только чтение) поверх ctx.py. Нужен пакет: py -m pip install "mcp>=1.10,<2"
 #   py atlas_mcp.py --dir C:\Games\IWD2_Atlas_Tools                     # локально: http://127.0.0.1:8765/<секрет>/mcp
-#   py atlas_mcp.py --dir ... --host имя-пк.имя-сети.ts.net             # то же + принимать запросы через Tailscale Funnel
+#   py atlas_mcp.py --dir ... --funnel                                   # то же + принимать запросы через Tailscale Funnel (имя берётся у tailscale)
 # Секрет адреса создаётся один раз в <dir>\atlas_mcp_secret.txt; не публиковать.
-import argparse, difflib, os, secrets, subprocess, sys
+import argparse, difflib, json, os, secrets, subprocess, sys
 from typing import Literal
 from mcp.server.fastmcp import FastMCP
 from mcp.server.transport_security import TransportSecuritySettings
@@ -11,7 +11,12 @@ from mcp.types import ToolAnnotations
 
 ap = argparse.ArgumentParser(); ap.add_argument("--dir", default="."); ap.add_argument("--port", type=int, default=8765)
 ap.add_argument("--host", default="", help="внешнее имя (Tailscale Funnel)")
+ap.add_argument("--funnel", action="store_true", help="взять внешнее имя у tailscale")
 a = ap.parse_args()
+if a.funnel and not a.host:
+    try: a.host = json.loads(subprocess.run(["tailscale", "status", "--json"], capture_output=True, timeout=20, encoding="utf-8", check=True).stdout)["Self"]["DNSName"].rstrip(".")
+    except Exception as e: sys.exit(f"СТОП: не получил имя от tailscale ({e}); задай --host имя-пк.имя-сети.ts.net")
+    if not a.host: sys.exit("СТОП: tailscale не дал имя (включён ли MagicDNS?)")
 CTX = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ctx.py")
 if not os.path.isfile(os.path.join(a.dir, "atlas_cre.db")): sys.exit(f"СТОП: нет баз в {a.dir}")
 
