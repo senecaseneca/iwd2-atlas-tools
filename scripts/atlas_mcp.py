@@ -60,9 +60,9 @@ RO = ToolAnnotations(readOnlyHint=True, openWorldHint=False)
 def tool(f): return mcp.tool(annotations=RO, structured_output=False)(f)
 
 @tool
-def atlas_manifest() -> str:
-    """Сборка игры, компоненты WeiDU, число строк в таблицах."""
-    return page(run("manifest"))
+def atlas_manifest(part: Literal["summary", "components", "tables"] = "summary", offset: int = 0) -> str:
+    """Сборка игры: summary — кратко, components — компоненты WeiDU, tables — число строк в таблицах."""
+    return page(run("manifest", "--part", part), offset)
 
 @tool
 def atlas_schema(table: str = "") -> str:

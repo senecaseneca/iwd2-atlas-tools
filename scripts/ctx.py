@@ -14,7 +14,7 @@ p = sp.add_parser("boss"); p.add_argument("area"); p.add_argument("--cr", type=i
 p = sp.add_parser("forest"); p.add_argument("--cr", type=int, default=0)
 p = sp.add_parser("refs"); p.add_argument("resref")
 p = sp.add_parser("dangling")
-p = sp.add_parser("manifest")
+p = sp.add_parser("manifest"); p.add_argument("--part", choices=("all", "summary", "components", "tables"), default="all")
 p = sp.add_parser("get"); p.add_argument("resref")
 p = sp.add_parser("similar"); p.add_argument("resref"); p.add_argument("--n", type=int, default=15)
 p = sp.add_parser("uses"); p.add_argument("resref")
@@ -243,12 +243,26 @@ if a.cmd == "impact":
 if a.cmd == "manifest":
     mp = os.path.join(a.dir, "atlas_manifest.db")
     if not os.path.isfile(mp): sys.exit("СТОП: нет atlas_manifest.db (py repo\\scripts\\us_manifest.py --game ... --dir ...)")
-    m = sqlite3.connect(mp); print("# Манифест сборки Atlas [F]\n\n| ключ | значение |\n|---|---|")
-    for k, v in m.execute("select k, v from manifest order by k"): print(f"| {k} | {v} |")
-    print("\n## Компоненты WeiDU (WeiDU.log)\n| tp2 | № | название |\n|---|---|---|")
-    for r in m.execute("select * from components"): print("|", " | ".join(map(str, r)), "|")
-    print("\n## Строк в таблицах\n| база | таблица | строк |\n|---|---|---|")
-    for r in m.execute("select * from table_counts"): print("|", " | ".join(map(str, r)), "|")
+    m = sqlite3.connect(mp); want = lambda x: a.part in ("all", x)
+    if a.part == "summary":
+        kv = dict(m.execute("select k, v from manifest"))
+        print("# Манифест Atlas, кратко [F]")
+        for k in ("built_at", "game_path", "sha1:WeiDU.log", "sha1:dialog.tlk"): print(f"{k}: {kv.get(k, '?')}")
+        print("базы изменены:", ", ".join(f"{k[8:-3]} {v[:10]}" for k, v in sorted(kv.items()) if k.startswith("dbmtime:")))
+        mods = collections.Counter(str(r[0]).upper().replace("SETUP-", "").replace(".TP2", "") for r in m.execute("select * from components"))
+        print(f"компонентов WeiDU: {sum(mods.values())}:", ", ".join(f"{k} {v}" for k, v in mods.items()))
+        print("Подробно: part=components | tables")
+    else:
+        print("# Манифест сборки Atlas [F]")
+        if want("all"):
+            print("\n| ключ | значение |\n|---|---|")
+            for k, v in m.execute("select k, v from manifest order by k"): print(f"| {k} | {v} |")
+        if want("components"):
+            print("\n## Компоненты WeiDU (WeiDU.log)\n| tp2 | № | название |\n|---|---|---|")
+            for r in m.execute("select * from components"): print("|", " | ".join(map(str, r)), "|")
+        if want("tables"):
+            print("\n## Строк в таблицах\n| база | таблица | строк |\n|---|---|---|")
+            for r in m.execute("select * from table_counts"): print("|", " | ".join(map(str, r)), "|")
 elif a.cmd == "sql":
     # только чтение: ATTACH, запись, PRAGMA и прочее отклоняются до выполнения запроса
     ok = (sqlite3.SQLITE_SELECT, sqlite3.SQLITE_READ, sqlite3.SQLITE_FUNCTION, sqlite3.SQLITE_RECURSIVE)
