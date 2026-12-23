@@ -159,10 +159,13 @@ def boss(a):
         db.execute("attach ? as r", (_rp,))
         db.execute("create temp view v_aa as select area, cre from r.are_actor")
         db.execute("create temp view v_ascr as select area, script from r.are_script where src='actor'")
+        db.execute("create temp view v_dlgplace as select a.area, case when upper(a.dialog) not in ('','NONE') then upper(a.dialog) else upper(c.dialog) end dlg "
+                   "from r.are_actor a left join main.cre c on c.resref=upper(a.cre)")
     else:
         db.execute("create temp view v_aa as select area, cre from l.link_are_actor")
         db.execute("create temp view v_ascr " + " union all ".join("as select area, scr_%s script from l.link_are_actor" % x if i == 0 else "select area, scr_%s from l.link_are_actor" % x
                    for i, x in enumerate(("override","special3","special2","combat","movement","team","special1"))))
+        db.execute("create temp view v_dlgplace as select area, dlg from l.link_dlg_place")
     _bp = os.path.join(os.path.dirname(os.path.abspath(a.ext)), "atlas_bif.db"); HAS_BIF = os.path.isfile(_bp)
     if HAS_BIF: db.execute("attach ? as b", (_bp,))
     else: db.execute("attach ':memory:' as b"); db.execute("create table b.bif_res(resref text, ext text, bif text)")
@@ -279,7 +282,7 @@ def boss(a):
     for r in db.execute("select distinct k.death2 from v_cre k where upper(k.resref) in (select upper(cre) from v_aa where upper(area)=?) and k.death2 not in ('','None')", (A,)):
         g = db.execute("select status,readers,writers from l.link_var_registry where upper(var)=upper(?)", (r[0],)).fetchone()
         print("-", r[0], g)
-    print("\nДиалоги, привязанные к области:", sorted({r[0] for r in db.execute("select dlg from l.link_dlg_place where upper(area)=?", (A,))}))
+    print("\nДиалоги, привязанные к области:", sorted({r[0] for r in db.execute("select dlg from v_dlgplace where upper(area)=? and dlg not in ('','NONE')", (A,))}))
     print("\n## Добыча: RT-таблицы [F]")
     its = [r[0] for r in db.execute("select item from cre_item where resref=?", (ref,))]
     for it in its:
