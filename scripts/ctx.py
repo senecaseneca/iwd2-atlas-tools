@@ -215,7 +215,7 @@ if a.cmd == "impact":
     if db.execute("select 1 from s.spl where resref=?", (R,)).fetchone() or q1("select 1 from cre_spell where spell=? limit 1"):
         add("существ со спеллом", q1("select count(distinct resref) from cre_spell where spell=?")[0][0])
     add("эффекты (ITM/SPL), где ресурс — цель", q1("select count(*) from v_effect where upper(resource)=?")[0][0])
-    add("скрипты (ссылки link_script_ref)", q1("select count(*) from l.link_script_ref where upper(arg1)=?")[0][0], ", ".join(sorted({r[0] for r in q1("select script from l.link_script_ref where upper(arg1)=?")})[:12]))
+    if not HAS_BCS: add("скрипты (ссылки link_script_ref)", q1("select count(*) from l.link_script_ref where upper(arg1)=?")[0][0], ", ".join(sorted({r[0] for r in q1("select script from l.link_script_ref where upper(arg1)=?")})[:12]))
     if HAS_BCS:
         kr = q1("select kind, count(*), count(distinct res), group_concat(distinct res) from k.bcs_ref where upper(val)=? or upper(extra) like ? group by kind", (R, "%" + R + "%"))
         for kd, n, ns, lst in kr: add(f"BCS: ссылки вида {kd}", n, f"скриптов {ns}: " + ", ".join(sorted(lst.split(","))[:12]))
@@ -274,7 +274,7 @@ elif a.cmd == "refs":
     tbl("Существо: где стоит в областях", ["область", "актёр", "EA"], "select area, actor, ea from v_actor where cre=? order by 1")
     if db.execute("select 1 from v_enc where cre=?", (R,)).fetchone(): enc_rows("cre", R)
     tbl("Диалоги: эффекты/действия со ссылкой", ["диалог", "состояние", "вид", "arg1", "arg2"], "select dlg, state, kind, arg1, arg2 from l.link_dlg_effect where upper(arg1)=? or upper(arg2)=? or upper(arg3)=?", (R, R, R))
-    tbl("Скрипты: эффекты и ссылки", ["скрипт", "блок", "вид", "fn", "arg1"], "select script, block, kind, fn, arg1 from l.link_script_effect where upper(arg1)=? or upper(arg2)=? or upper(arg3)=? union select script, block, kind, fn, arg1 from l.link_script_ref where upper(arg1)=?", (R, R, R, R))
+    if not HAS_BCS: tbl("Скрипты: эффекты и ссылки", ["скрипт", "блок", "вид", "fn", "arg1"], "select script, block, kind, fn, arg1 from l.link_script_effect where upper(arg1)=? or upper(arg2)=? or upper(arg3)=? union select script, block, kind, fn, arg1 from l.link_script_ref where upper(arg1)=?", (R, R, R, R))
     tbl("Существа, у которых это значение стоит в слоте скрипта (cre_script)", ["существо", "слот", "смещение"], "select resref, slot, printf('0x%X', off) from cre_script where script=? order by resref, slot limit 200", (R,))
     if HAS_ARE:
         tbl("Актёры ARE, у которых это значение стоит в слоте скрипта (atlas_are, override+BIF)", ["область", "актёр", "CRE", "источник", "слот"], "select area, name, cre, src, slot from r.are_script where script=? order by area, idx limit 300", (R,))
