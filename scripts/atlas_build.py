@@ -4,7 +4,7 @@
 # Запуск:
 #   py atlas_build.py build --src <папка с CRE/2DA> --out atlas_cre.db
 #   py atlas_build.py boss  --db atlas_cre.db --ext atlas_ext.db --links atlas_links.db --area AR6050 --cr 22 > boss_pack.md
-import os, argparse, sqlite3, struct, sys, collections
+import os, argparse, sqlite3, struct, sys, collections, difflib
 
 CLS = ["Barbarian","Bard","Cleric","Druid","Fighter","Monk","Paladin","Ranger","Rogue","Sorcerer","Wizard"]
 SC = ["BRD","CLR","DRD","PAL","RGR","SOR","WIZ"]   # порядок классов в таблице заклинаний
@@ -149,6 +149,74 @@ def cre_view(db):
     db.execute("create temp view v_cre as select c.resref resref, case upper(c.dialog) when 'NONE' then '' else upper(c.dialog) end dialog, %s, %s "
                "from main.cre c left join main.cre_var v on v.resref=c.resref" % (", ".join(map(slot, ("override", "combat", "special1"))), ", ".join("v." + c for c in var)))
 
+def var_views(db, d):
+    """temp-таблицы v_sv (переменные в скриптах), v_vu (все читатели/писатели), v_vr (статусы) из atlas_bcs/atlas_dlg/atlas_cre/atlas_are
+    вместо legacy link_script_var / link_var_usage / link_var_registry (правила -- как в 59_engine_writers.py и 61_var_registry.py).
+    Нужны: v_cre (cre_view), базы в папке d. Без них -- копии legacy-таблиц из l. Возвращает True, если источник новый."""
+    have = {x[1] for x in db.execute("pragma database_list")}
+    files = {"k": "atlas_bcs.db", "d": "atlas_dlg.db", "r": "atlas_are.db", "g": "atlas_2da.db", "u": "atlas_lua.db"}
+    for al, n in files.items():
+        f = os.path.join(d, n)
+        if al not in have and os.path.isfile(f): db.execute("attach ? as %s" % al, (f,)); have.add(al)
+    new = {"k", "d", "r"} <= have and db.execute("select 1 from main.sqlite_master where name='cre_var'").fetchone()
+    if not new:
+        db.execute("create temp table v_sv as select upper(script) script, var, scope, access from l.link_script_var")
+        db.execute("create temp table v_vu as select upper(var) var, src_type, src, access, fn, n from l.link_var_usage")
+        db.execute("create temp table v_vr as select upper(var) var, status, readers, writers from l.link_var_registry")
+        return False
+    U = lambda x: (x or "").strip().upper()
+    agg, sv = collections.Counter(), set()
+    for st, tbl in (("script", "k.bcs_ref"), ("dlg", "d.dlg_ref")):
+        for res, fn, kind, val, extra in db.execute("select upper(res), fn, kind, val, extra from %s where kind in ('var_read','var_write','timer')" % tbl):
+            var = U(val)
+            if not var: continue
+            acc = "write" if kind == "var_write" or (kind == "timer" and fn.startswith("Set")) else "read"
+            agg[(var, st, res, acc, fn)] += 1
+            if st == "script": sv.add((res, var, U(extra), acc))
+    # писатели движка при смерти существа [F код T3; см. 59_engine_writers.py]
+    placed = collections.defaultdict(list)
+    for area, name, cre in db.execute("select area, name, cre from r.are_actor where cre<>''"): placed[U(cre)].append((area, U(name)))
+    for res, sn, d2, d3, fd in db.execute("select resref, death1, death2, death3, f_dead from v_cre").fetchall():
+        res = U(res)
+        if U(d2): agg[(U(d2), "cre", res, "write", "death_var")] += 1
+        for part in U(d3).split(":"):
+            if part: agg[(part, "cre", res, "write", "kill_var")] += 1
+        if fd and res in placed:
+            for area, name in placed[res]:
+                if name: agg[(name + "_DEAD", "are_actor", "%s:%s" % (area, res), "write", "flag_dead_actor_name")] += 1
+        elif fd and U(sn): agg[(U(sn) + "_DEAD", "cre", res, "write", "flag_dead_script_name_unplaced")] += 1
+    db.execute("create temp table v_sv(script text, var text, scope text, access text)")
+    db.executemany("insert into v_sv values(?,?,?,?)", sorted(sv))
+    db.execute("create temp table v_vu(var text, src_type text, src text, access text, fn text, n int)")
+    db.executemany("insert into v_vu values(?,?,?,?,?,?)", [(*k, n) for k, n in agg.items()])
+    db.execute("create index temp.i_vu on v_vu(var)"); db.execute("create index temp.i_sv on v_sv(script)")
+    rd, wr = collections.defaultdict(set), collections.defaultdict(set)
+    for (var, t, src, acc, fn) in agg: (wr if acc == "write" else rd)[var].add((t, src))
+    used = {U(x) for (x,) in db.execute("select case when upper(a.dialog) not in ('','NONE') then a.dialog else c.dialog end from r.are_actor a left join main.cre c on c.resref=upper(a.cre)")}
+    used |= {U(x) for (x,) in db.execute("select dialog from main.cre")}
+    tokens = set()  # имя встречается в 2DA/Lua: пишет таблица или IEex
+    if "g" in have: tokens = {U(x) for (x,) in db.execute("select distinct val from g.da_cell")}
+    if "u" in have and db.execute("select 1 from u.sqlite_master where name='lua_token'").fetchone():
+        tokens |= {x for (x,) in db.execute("select token from u.lua_token")}
+    ENG = lambda v: v.endswith("_VISITED") or v.endswith("_REVEALED") or (v.startswith("KILL_") and v.endswith("_CNT")) or (v.startswith("TEAM_") and v.endswith("_ENEMY"))
+    names = sorted(wr); out = []
+    for v in sorted(set(rd) | set(wr)):
+        R, W = rd.get(v, set()), wr.get(v, set())
+        main_w = [x for x in W if x[0] in ("script", "dlg")]
+        if R and main_w: status = "ok"
+        elif R and W: status = "engine_writer_only"
+        elif R and ENG(v): status = "engine_name"
+        elif R and v in tokens: status = "lua_or_table"
+        elif R:
+            if difflib.get_close_matches(v, names, n=1, cutoff=0.85): status = "typo_candidate"
+            elif all(t == "dlg" and s_ not in used for t, s_ in R): status = "dead_content"
+            else: status = "orphan_reader"
+        else: status = "write_only"
+        out.append((v, status, ";".join(sorted("%s:%s" % x for x in R)), ";".join(sorted("%s:%s" % x for x in main_w))))
+    db.execute("create temp table v_vr(var text primary key, status text, readers text, writers text)")
+    db.executemany("insert into v_vr values(?,?,?,?)", out)
+    return True
+
 def boss(a):
     global XP_OFF
     if getattr(a, "normal", False): XP_OFF = 0
@@ -169,6 +237,7 @@ def boss(a):
     _bp = os.path.join(os.path.dirname(os.path.abspath(a.ext)), "atlas_bif.db"); HAS_BIF = os.path.isfile(_bp)
     if HAS_BIF: db.execute("attach ? as b", (_bp,))
     else: db.execute("attach ':memory:' as b"); db.execute("create table b.bif_res(resref text, ext text, bif text)")
+    var_views(db, os.path.dirname(os.path.abspath(a.ext)))
     A = a.area.upper(); cr = a.cr
     print(f"# Пакет «босс в {A}» (CR цели {cr})\n\nМетки: [F] файл (override), [I] вывод, [H] гипотеза. Формула XP: пул = 35×(CR+10) на HoF [V], 35×CR на обычной [I]; делится поровну на живых, мультикласс-штраф режет долю.\n")
     print("## Область")
@@ -272,16 +341,16 @@ def boss(a):
     print("\n| Переменная | scope | доступ | скрипты области | статус | читателей/писателей (всего в игре) |\n|---|---|---|---|---|---|")
     agg = {}
     for sc in sorted(scr - {"NONE"}):
-        for var, scope, acc in db.execute("select var,scope,access from l.link_script_var where upper(script)=?", (sc,)):
+        for var, scope, acc in db.execute("select var,scope,access from v_sv where script=?", (sc,)):
             e_ = agg.setdefault((var, scope), [set(), set()]); e_[0].add(acc); e_[1].add(sc)
     for (var, scope), (acc, scs) in sorted(agg.items(), key=lambda x: (x[0][1] != "MYAREA", x[0][1], x[0][0])):
-        g = db.execute("select status, readers, writers from l.link_var_registry where upper(var)=upper(?)", (var,)).fetchone() or ("?", "", "")
+        g = db.execute("select status, readers, writers from v_vr where var=upper(?)", (var,)).fetchone() or ("?", "", "")
         nr = len([x for x in g[1].split(";") if x]); nw = len([x for x in g[2].split(";") if x])
         print(f"| {var} | {scope} | {'/'.join(sorted(acc))} | {', '.join(sorted(scs))[:50]} | {g[0]} | {nr}/{nw} |")
     print("\nПеременные смерти существ области и кто их читает:")
     for r in db.execute("select distinct k.death2 from v_cre k where upper(k.resref) in (select upper(cre) from v_aa where upper(area)=?) and k.death2 not in ('','None')", (A,)):
-        g = db.execute("select status,readers,writers from l.link_var_registry where upper(var)=upper(?)", (r[0],)).fetchone()
-        print("-", r[0], g)
+        g = db.execute("select status,readers,writers from v_vr where var=upper(?)", (r[0],)).fetchone()
+        print("-", r[0], g and (g[0], g[1][:120], g[2][:120]))  # показ обрезан, счётчики выше -- полные
     print("\nДиалоги, привязанные к области:", sorted({r[0] for r in db.execute("select dlg from v_dlgplace where upper(area)=? and dlg not in ('','NONE')", (A,))}))
     print("\n## Добыча: RT-таблицы [F]")
     its = [r[0] for r in db.execute("select item from cre_item where resref=?", (ref,))]

@@ -115,6 +115,7 @@ def script_spawns(A):
     return sorted(out)
 
 if a.cmd == "uses": a.cmd = "refs"  # uses = refs (одно и то же: кто ссылается на ресурс)
+if a.cmd in ("var", "impact"): B.var_views(db, a.dir)
 if a.cmd in ("get", "similar"):
     R = a.resref.upper()
     kinds = [r[0] for r in db.execute("select distinct ext from e.res where upper(resref)=?", (R,))]
@@ -203,7 +204,7 @@ if a.cmd == "impact":
             for sn in (so, sc, s1):
                 if sn and sn.upper() not in ("NONE", ""): add(f"скрипт {sn}: другие существа с ним", len(q1("select 1 from v_cre where (scr_override=? or scr_combat=? or scr_special1=?) and resref<>?", (sn, sn, sn, R))))
             for v in {d1, d2, d3} - {None, ""}:
-                us = q1("select access, src_type, src from l.link_var_usage where var=?", (v,))
+                us = q1("select access, src_type, src from v_vu where var=upper(?)", (v,))
                 add(f"переменная смерти {v}: читают", sum(1 for u in us if u[0] == "read"), ", ".join(sorted({u[2] for u in us if u[0] == "read"})[:12]))
                 add(f"переменная смерти {v}: пишут", sum(1 for u in us if u[0] != "read"))
         add("предметов в инвентаре (шт.)", q1("select count(*) from cre_item where resref=?")[0][0])
@@ -308,9 +309,10 @@ elif a.cmd == "var":
         print(f"## Диалоги (DLG из игры, override+BIF): {len(rows)}; диалогов {len({r[0] for r in rows})}\n| область | вид | функция | диалог | состояние | переход |\n|---|---|---|---|---|---|")
         for res, st, tr, side, fn, kd, sc in rows[:80]: print(f"| {sc} | {kd} | {fn} | {res} | {st} | {tr} |")
         print()
-    for t, sql in (("Диалоги и прочее (legacy link_var_usage)", "select src_type, src, access, fn, n from l.link_var_usage where upper(var)=? and src_type<>'script' order by 1,2"),
+    for t, sql in (("Писатели движка при смерти существ (CRE/актёр ARE)", "select src_type, src, access, fn, n from v_vu where var=? and src_type in ('cre','are_actor') order by 1,2"),
+                   ("Статус переменной", "select status from v_vr where var=?"),
                    ("Переменные смерти существ (CRE)", "select resref, case when upper(death1)=? then 'death1' when upper(death2)=? then 'death2' when upper(death3)=? then 'death3' when upper(f_dead)=? then 'f_dead' else 'f_kill' end from v_cre where upper(death1)=? or upper(death2)=? or upper(death3)=? or upper(f_dead)=? or upper(f_kill)=?")):
-        par = (V,) if "link_var_usage" in sql else (V,) * 9
+        par = (V,) * sql.count("?")
         rows = db.execute(sql, par).fetchall()
         print(f"## {t}: {len(rows)}")
         for r in rows[:60]: print("- " + " | ".join(map(str, r)))
