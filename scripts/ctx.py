@@ -3,7 +3,7 @@
 #   py ctx.py --dir C:\Games\IWD2_Atlas_Tools boss AR6050 --cr 22 [--ref 60GUARDI]
 #   py ctx.py --dir ... forest [--cr 10]      # сценарий «монстр в лес»
 #   py ctx.py --dir ... sql "select ..."       # произвольный запрос
-# Файлы в --dir: atlas_cre.db, atlas_ext.db, atlas_links.db, atlas_spl.db (atlas.db необязателен).
+# Файлы в --dir: atlas_cre.db, atlas_ext.db, atlas_spl.db и разборы atlas_{bif,are,bcs,dlg,2da,ids,lua}.db. atlas.db и atlas_links.db (legacy) не нужны.
 import argparse, os, sqlite3, sys, types, collections
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import atlas_build as B
@@ -36,8 +36,10 @@ def path(n, must=True):
 db = sqlite3.connect("file:%s?mode=ro" % path("atlas_cre.db").replace("\\", "/"), uri=True)
 db.create_function("xp", 1, B.xp)
 db.execute("pragma busy_timeout=5000")
-for alias, n in (("e", "atlas_ext.db"), ("l", "atlas_links.db"), ("s", "atlas_spl.db")):
+for alias, n in (("e", "atlas_ext.db"), ("s", "atlas_spl.db")):
     db.execute("attach database ? as %s" % alias, ("file:%s?mode=ro" % path(n).replace("\\", "/"),))
+_lp = os.path.join(a.dir, "atlas_links.db")  # legacy, не обязательна: только запасной путь, если нет новых баз
+if os.path.isfile(_lp): db.execute("attach database ? as l", ("file:%s?mode=ro" % _lp.replace("\\", "/"),))
 _bp = os.path.join(a.dir, "atlas_bif.db")
 if os.path.isfile(_bp): db.execute("attach database ? as b", ("file:%s?mode=ro" % _bp.replace("\\", "/"),))  # слой BIF: b.bif_res, b.itm_flags
 def trim_ints(*v):  # до последнего ненулевого, внутренние нули сохраняются (LevelInClassGT(…, 0, 11))
@@ -78,6 +80,7 @@ create temp view v_actor as
 """.replace("ACT a", ACT + " a"))
 
 B.cre_view(db)
+B.rt_view(db, a.dir)
 
 # случайные встречи: atlas_are (раскладка iwd2r, схема >=4), иначе старая atlas_ext. active = слот < числа существ точки [I]
 ENC_NEW = HAS_ARE and bool(db.execute("select 1 from r.sqlite_master where name='are_rest_cre'").fetchone())
@@ -149,7 +152,7 @@ if a.cmd in ("get", "similar"):
             i = db.execute("select name, item_type, price, weight, n_abilities, description from e.itm where upper(resref)=?", (R,)).fetchone()
             print("## ITM [F]\n| поле | значение |\n|---|---|"); [print(f"| {k} | {v} |") for k, v in zip(("имя", "тип", "цена", "вес", "способностей", "описание"), (i[0], i[1], i[2], i[3], i[4], (i[5] or "")[:200].replace("\n", " ")))]
             print("\n### Эффекты"); [print("-", x) for x in fx_lines(db.execute("select opcode, p1, resource from e.itm_effect where upper(resref)=? order by grp, ab, seq", (R,)))]
-            print("\nУ существ:", db.execute("select count(distinct resref) from cre_item where upper(item)=?", (R,)).fetchone()[0], "| в магазинах:", db.execute("select count(distinct store) from e.sto_sale where upper(item)=?", (R,)).fetchone()[0], "| в RT:", db.execute("select count(*) from l.link_rt_rows where upper(item)=?", (R,)).fetchone()[0])
+            print("\nУ существ:", db.execute("select count(distinct resref) from cre_item where upper(item)=?", (R,)).fetchone()[0], "| в магазинах:", db.execute("select count(distinct store) from e.sto_sale where upper(item)=?", (R,)).fetchone()[0], "| в RT:", db.execute("select count(*) from v_rt where upper(item)=?", (R,)).fetchone()[0])
         if "SPL" in types:
             i = db.execute("select name, spell_type, level, school, n_abilities, description from s.spl where resref=?", (R,)).fetchone()
             print("## SPL [F]\n| поле | значение |\n|---|---|"); [print(f"| {k} | {v} |") for k, v in zip(("имя", "тип", "уровень", "школа", "способностей", "описание"), (i[0], i[1], i[2], i[3], i[4], (i[5] or "")[:200].replace("\n", " ")))]
@@ -211,7 +214,7 @@ if a.cmd == "impact":
     if db.execute("select 1 from e.itm where upper(resref)=?", (R,)).fetchone() or q1("select 1 from cre_item where upper(item)=? limit 1"):
         add("существ с предметом", q1("select count(distinct resref) from cre_item where upper(item)=?")[0][0])
         add("магазинов", q1("select count(distinct store) from e.sto_sale where upper(item)=?")[0][0], ", ".join(r[0] for r in q1("select distinct store from e.sto_sale where upper(item)=?")[:12]))
-        add("строк RT-таблиц (добыча)", q1("select count(*) from l.link_rt_rows where upper(item)=?")[0][0], ", ".join(sorted({f"{r[0]}:{r[1]}" for r in q1("select tbl,row from l.link_rt_rows where upper(item)=?")})[:12]))
+        add("строк RT-таблиц (добыча)", q1("select count(*) from v_rt where upper(item)=?")[0][0], ", ".join(sorted({f"{r[0]}:{r[1]}" for r in q1("select tbl,row from v_rt where upper(item)=?")})[:12]))
         if HAS_DLG:
             dr = q1("select distinct res from d.dlg_ref where upper(val)=? or upper(extra) like ? order by res", (R, "%" + R + "%"))
             add("диалоги (ссылки в условиях и действиях)", len(dr), ", ".join(r[0] for r in dr[:12]))
@@ -270,9 +273,9 @@ elif a.cmd == "refs":
             if len(rows) > lim: print(f"… ещё {len(rows)-lim} (полный список: ctx.py sql)")
         print()
     tbl("Сам ресурс (реестр)", ["ext", "слой", "путь"], "select ext, layer, path from e.res where upper(resref)=?")
-    tbl("Предмет: у каких существ в инвентаре", ["CRE", "имя", "слот", "где стоит"], "select i.resref, n.name, i.slot, (select group_concat(distinct upper(area)) from l.link_are_actor a where upper(a.cre)=i.resref) from cre_item i left join e.cre_name n on upper(n.resref)=i.resref where upper(i.item)=? order by 1")
+    tbl("Предмет: у каких существ в инвентаре", ["CRE", "имя", "слот", "где стоит"], "select i.resref, n.name, i.slot, (select group_concat(distinct upper(area)) from " + ACT + " a where upper(a.cre)=i.resref) from cre_item i left join e.cre_name n on upper(n.resref)=i.resref where upper(i.item)=? order by 1")
     tbl("Предмет: в магазинах", ["STO", "запас", "бесконечно"], "select store, stock, infinite from e.sto_sale where upper(item)=?")
-    tbl("Предмет: в RT-таблицах (добыча)", ["таблица", "строка", "колонка"], "select tbl, row, col from l.link_rt_rows where upper(item)=?")
+    tbl("Предмет: в RT-таблицах (добыча)", ["таблица", "строка", "колонка"], "select tbl, row, col from v_rt where upper(item)=?")
     tbl("Заклинание/умение: у каких существ", ["CRE", "имя", "вид"], "select s.resref, n.name, s.kind from cre_spell s left join e.cre_name n on upper(n.resref)=s.resref where upper(s.spell)=? order by 1")
     tbl("Ресурс как цель эффекта (опкод 500/402/146/147…)", ["источник", "ресурс-источник", "опкод", "p1"], "select src, resref, opcode, p1 from v_effect where upper(resource)=? order by 1,2")
     tbl("Существо: где стоит в областях", ["область", "актёр", "EA"], "select area, actor, ea from v_actor where cre=? order by 1")
@@ -405,7 +408,7 @@ elif a.cmd == "chain":
             real = 0; kn = 0; kf = 0; no = []; 
             for c in carriers:
                 if db.execute("select 1 from cre_item where upper(resref)=? and upper(item)=? limit 1", (c, it)).fetchone(): real += 1; continue
-                tb = {x[0] for x in db.execute("select distinct k.tbl from cre_item i join l.link_rt_rows k on upper(k.row)=upper(i.item) where upper(i.resref)=? and upper(k.item)=?", (c, it))}
+                tb = {x[0] for x in db.execute("select distinct k.tbl from cre_item i join v_rt k on upper(k.row)=upper(i.item) where upper(i.resref)=? and upper(k.item)=?", (c, it))}
                 if "RT_NORM" in tb or "RT_FURY" in tb:
                     kn += "RT_NORM" in tb; kf += "RT_FURY" in tb
                 else: no.append(c)
@@ -414,7 +417,7 @@ elif a.cmd == "chain":
         print("\nПримеры носителей: " + "; ".join(f"{c} ({', '.join(v[:2])})" for c, v in list(carriers.items())[:a.n]))
     print("\n## OBSERVED: в игре — [?] не проверено (нужен тест)")
 elif a.cmd == "boss":
-    B.boss(types.SimpleNamespace(db=path("atlas_cre.db"), ext=path("atlas_ext.db"), links=path("atlas_links.db"), spl=path("atlas_spl.db"), area=a.area, cr=a.cr, ref=a.ref))
+    B.boss(types.SimpleNamespace(db=path("atlas_cre.db"), ext=path("atlas_ext.db"), links=path("atlas_links.db", must=False), spl=path("atlas_spl.db"), area=a.area, cr=a.cr, ref=a.ref))
 elif a.cmd == "forest":
     print("# Пакет «монстр в лес»\n\nМетки: [F] файл (override), [I] вывод, [H] гипотеза. «Лес» = флаг Forest в ARE (0x48 бит 4) [F]; подходит ли это вашему определению леса [?].\n")
     areas = [r[0].upper() for r in db.execute("select area from e.are where forest=1 order by area")]

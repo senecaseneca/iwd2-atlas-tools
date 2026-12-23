@@ -149,6 +149,18 @@ def cre_view(db):
     db.execute("create temp view v_cre as select c.resref resref, case upper(c.dialog) when 'NONE' then '' else upper(c.dialog) end dialog, %s, %s "
                "from main.cre c left join main.cre_var v on v.resref=c.resref" % (", ".join(map(slot, ("override", "combat", "special1"))), ", ".join("v." + c for c in var)))
 
+def rt_view(db, d):
+    """temp-таблица v_rt(tbl,row,col,item): строки случайной добычи из atlas_2da.db (вместо legacy link_rt_rows, правила 75_rt_resolve.py).
+    Без atlas_2da.db -- копия legacy-таблицы."""
+    have = {x[1] for x in db.execute("pragma database_list")}
+    f = os.path.join(d, "atlas_2da.db")
+    if "g" not in have and os.path.isfile(f): db.execute("attach ? as g", (f,)); have.add("g")
+    if "g" in have:
+        db.execute("create temp table v_rt as select res tbl, upper(row_label) row, col_idx+1 col, val item from g.da_cell "
+                   "where res in ('RT_NORM','RT_FURY','RNDTRES') and val<>'*' order by res, row_idx, col_idx")
+    else: db.execute("create temp table v_rt as select tbl, row, col, item from v_rt")
+    db.execute("create index temp.i_rt on v_rt(upper(row))"); db.execute("create index temp.i_rti on v_rt(upper(item))")
+
 def var_views(db, d):
     """temp-таблицы v_sv (переменные в скриптах), v_vu (все читатели/писатели), v_vr (статусы) из atlas_bcs/atlas_dlg/atlas_cre/atlas_are
     вместо legacy link_script_var / link_var_usage / link_var_registry (правила -- как в 59_engine_writers.py и 61_var_registry.py).
@@ -220,7 +232,8 @@ def var_views(db, d):
 def boss(a):
     global XP_OFF
     if getattr(a, "normal", False): XP_OFF = 0
-    db = sqlite3.connect(a.db); db.create_function("xp", 1, xp); db.execute("attach ? as e", (a.ext,)); db.execute("attach ? as l", (a.links,))
+    db = sqlite3.connect(a.db); db.create_function("xp", 1, xp); db.execute("attach ? as e", (a.ext,))
+    if os.path.isfile(a.links): db.execute("attach ? as l", (a.links,))  # legacy: только запасной путь
     cre_view(db)
     _rp = os.path.join(os.path.dirname(os.path.abspath(a.ext)), "atlas_are.db")
     if os.path.isfile(_rp):  # свой разбор ARE вместо legacy link_are_actor
@@ -237,7 +250,7 @@ def boss(a):
     _bp = os.path.join(os.path.dirname(os.path.abspath(a.ext)), "atlas_bif.db"); HAS_BIF = os.path.isfile(_bp)
     if HAS_BIF: db.execute("attach ? as b", (_bp,))
     else: db.execute("attach ':memory:' as b"); db.execute("create table b.bif_res(resref text, ext text, bif text)")
-    var_views(db, os.path.dirname(os.path.abspath(a.ext)))
+    var_views(db, os.path.dirname(os.path.abspath(a.ext))); rt_view(db, os.path.dirname(os.path.abspath(a.ext)))
     A = a.area.upper(); cr = a.cr
     print(f"# Пакет «босс в {A}» (CR цели {cr})\n\nМетки: [F] файл (override), [I] вывод, [H] гипотеза. Формула XP: пул = 35×(CR+10) на HoF [V], 35×CR на обычной [I]; делится поровну на живых, мультикласс-штраф режет долю.\n")
     print("## Область")
@@ -288,7 +301,7 @@ def boss(a):
         r = db.execute("select flags from b.itm_flags where resref=upper(?)", (n,)).fetchone(); return r[0] if r else None
     for r in db.execute("select i.item, i.slot, case when exists(select 1 from e.res x where upper(x.resref)=upper(i.item) and x.ext='.itm') then 'override' when exists(select 1 from b.bif_res y where y.resref=upper(i.item) and y.ext='ITM') then 'BIF' else 'НЕТ' end, " + fl_sql + ", coalesce(t.price,''), coalesce(t.name,'') from cre_item i left join e.itm t on upper(t.resref)=upper(i.item) where i.resref=?", (ref,)).fetchall():
         it, sl, ly, fl, pr, nm = r
-        rt = [x[0] for x in db.execute("select distinct item from l.link_rt_rows where tbl=? and upper(row)=upper(?)", (RTT, it))]
+        rt = [x[0] for x in db.execute("select distinct item from v_rt where tbl=? and upper(row)=upper(?) order by item", (RTT, it))]
         rts = "; ".join(f"{x} ({('0x%x' % _fl(x)) if _fl(x) is not None else '?'}, {_mv(_fl(x))})" if x != "No_Drop" else "No_Drop" for x in rt)
         print("|", it, "|", sl, "|", ly, "|", ("0x%x" % fl) if fl is not None else "", "|", _mv(fl), "|", rts, "|", pr, "|", nm, "|")
     # --- вероятности: золото MISC07 и распределение по столбцам RT ---
@@ -296,7 +309,7 @@ def boss(a):
     for g1, g2, gq in db.execute("select c1, c2, count(*) from cre_item where resref=? and upper(item)='MISC07' group by c1, c2", (ref,)):
         print(f"- Золото (MISC07 ×{gq}): диапазон {min(g1, g2)}..{max(g1, g2)} монет за стопку (c1={g1}, c2={g2}); " + ("Наблюдения (4 убийства): 130, 75, 128, 110 [V]. " if ref == "60SASHKA" else "") + "Выбор значения внутри диапазона — случайный [H]; диапазон = между c1 и c2 в любом порядке [H].")
     for (it,) in db.execute("select distinct item from cre_item where resref=?", (ref,)).fetchall():
-        cols = [x[0] for x in db.execute("select item from l.link_rt_rows where tbl=? and upper(row)=upper(?) order by col", (RTT, it))]
+        cols = [x[0] for x in db.execute("select item from v_rt where tbl=? and upper(row)=upper(?) order by col", (RTT, it))]
         if len(cols) < 2: continue
         n = len(cols); nd = sum(1 for x in cols if x in ("No_Drop", "UP")); cats = collections.Counter(x for x in cols if x not in ("No_Drop", "UP", "EOL"))
         print(f"- Ключ {it} ({RTT}, {n} столбцов): без предмета {nd} ({nd * 100 // n}%), категории: " + ", ".join(f"{k}×{v}" for k, v in cats.most_common(12)) + ". Как выбирается столбец — равновероятно [H] (4 наблюдения: свиток, арбалет, топор, ничего).")
@@ -355,7 +368,7 @@ def boss(a):
     print("\n## Добыча: RT-таблицы [F]")
     its = [r[0] for r in db.execute("select item from cre_item where resref=?", (ref,))]
     for it in its:
-        rows = db.execute("select tbl,row,count(*) from l.link_rt_rows where upper(item)=upper(?) group by 1,2", (it,)).fetchall()
+        rows = db.execute("select tbl,row,count(*) from v_rt where upper(item)=upper(?) group by 1,2", (it,)).fetchall()
         if rows: print("-", it, "встречается в RT:", rows[:6])
     print("\nНе включено: проверка в игре, события BCS-условий (разбор блоков), выходы области (таблицы нет).")
 
