@@ -154,6 +154,15 @@ def boss(a):
     if getattr(a, "normal", False): XP_OFF = 0
     db = sqlite3.connect(a.db); db.create_function("xp", 1, xp); db.execute("attach ? as e", (a.ext,)); db.execute("attach ? as l", (a.links,))
     cre_view(db)
+    _rp = os.path.join(os.path.dirname(os.path.abspath(a.ext)), "atlas_are.db")
+    if os.path.isfile(_rp):  # свой разбор ARE вместо legacy link_are_actor
+        db.execute("attach ? as r", (_rp,))
+        db.execute("create temp view v_aa as select area, cre from r.are_actor")
+        db.execute("create temp view v_ascr as select area, script from r.are_script where src='actor'")
+    else:
+        db.execute("create temp view v_aa as select area, cre from l.link_are_actor")
+        db.execute("create temp view v_ascr " + " union all ".join("as select area, scr_%s script from l.link_are_actor" % x if i == 0 else "select area, scr_%s from l.link_are_actor" % x
+                   for i, x in enumerate(("override","special3","special2","combat","movement","team","special1"))))
     _bp = os.path.join(os.path.dirname(os.path.abspath(a.ext)), "atlas_bif.db"); HAS_BIF = os.path.isfile(_bp)
     if HAS_BIF: db.execute("attach ? as b", (_bp,))
     else: db.execute("attach ':memory:' as b"); db.execute("create table b.bif_res(resref text, ext text, bif text)")
@@ -162,10 +171,10 @@ def boss(a):
     print("## Область")
     cols = [x[1] for x in db.execute("pragma e.table_info(are)")]
     for r in db.execute("select * from e.are where upper(area)=?", (A,)): print("ARE [F]:", dict(zip(cols, r)))
-    print("\n## Существа в области (link_are_actor)")
+    print("\n## Существа в области (актёры ARE)")
     print("| CRE | имя | EA | CR | HP | AC | уровень | XP на партию [I] | 0x14 |\n|---|---|---|---|---|---|---|---|---|")
     rows = db.execute("""select upper(a.cre), coalesce(n.name,''), c.ea, c.cr, c.hp, c.ac, c.total_lvl, xp(c.cr), c.xp14, count(*)
-        from l.link_are_actor a join cre c on c.resref=upper(a.cre) left join e.cre_name n on upper(n.resref)=c.resref
+        from v_aa a join cre c on c.resref=upper(a.cre) left join e.cre_name n on upper(n.resref)=c.resref
         where upper(a.area)=? group by 1 order by c.cr desc""", (A,)).fetchall()
     tech = [r for r in rows if not r[1]]
     for r in rows:
@@ -175,19 +184,19 @@ def boss(a):
     print("| CRE | имя | CR | HP | AC | классы | где стоит | предметов | заклинаний |\n|---|---|---|---|---|---|---|---|---|")
     for r in db.execute(f"""select c.resref, n.name, c.cr, c.hp, c.ac,
         (select group_concat(class||' '||lvl) from cre_class k where k.resref=c.resref),
-        (select group_concat(distinct upper(area)) from l.link_are_actor a where upper(a.cre)=c.resref),
+        (select group_concat(distinct upper(area)) from v_aa a where upper(a.cre)=c.resref),
         c.n_items, (select count(*) from cre_spell s where s.resref=c.resref)
         from cre c join e.cre_name n on upper(n.resref)=c.resref
         where c.ea>{EA_EVIL} and c.cr between ? and ? and c.hp<900 and n.name<>'' order by abs(c.cr-?), c.hp limit 25""", (cr-2, cr+2, cr)).fetchall():
         print("| " + " | ".join(str(x) for x in r) + " |")
     print("\n## Баланс: XP на партию по CR в этой области [I]")
     print("| CR | сколько врагов | XP одного |\n|---|---|---|")
-    for r in db.execute("""select c.cr, count(*), xp(c.cr) from l.link_are_actor a join cre c on c.resref=upper(a.cre) where upper(a.area)=? and c.ea>200 and exists(select 1 from e.cre_name n where upper(n.resref)=c.resref and n.name<>'') group by c.cr""", (A,)): print("|", " | ".join(map(str, r)), "|")
-    print(f"\nНовый босс CR {cr} даст {xp(cr)} XP на партию ({'обычная сложность [I]' if XP_OFF==0 else 'HoF, CR+10 [V]'}). Сумма XP врагов области: ", db.execute("select sum(xp(c.cr)) from l.link_are_actor a join cre c on c.resref=upper(a.cre) where upper(a.area)=? and c.ea>200 and exists(select 1 from e.cre_name n where upper(n.resref)=c.resref and n.name<>'')", (A,)).fetchone()[0])
+    for r in db.execute("""select c.cr, count(*), xp(c.cr) from v_aa a join cre c on c.resref=upper(a.cre) where upper(a.area)=? and c.ea>200 and exists(select 1 from e.cre_name n where upper(n.resref)=c.resref and n.name<>'') group by c.cr""", (A,)): print("|", " | ".join(map(str, r)), "|")
+    print(f"\nНовый босс CR {cr} даст {xp(cr)} XP на партию ({'обычная сложность [I]' if XP_OFF==0 else 'HoF, CR+10 [V]'}). Сумма XP врагов области: ", db.execute("select sum(xp(c.cr)) from v_aa a join cre c on c.resref=upper(a.cre) where upper(a.area)=? and c.ea>200 and exists(select 1 from e.cre_name n where upper(n.resref)=c.resref and n.name<>'')", (A,)).fetchone()[0])
 
     ref = (a.ref or "").upper()
     if not ref:
-        r0 = db.execute("select c.resref from l.link_are_actor a join cre c on c.resref=upper(a.cre) where upper(a.area)=? and c.ea>200 and exists(select 1 from e.cre_name n where upper(n.resref)=c.resref and n.name<>'') order by c.cr desc, c.hp desc", (A,)).fetchone()
+        r0 = db.execute("select c.resref from v_aa a join cre c on c.resref=upper(a.cre) where upper(a.area)=? and c.ea>200 and exists(select 1 from e.cre_name n where upper(n.resref)=c.resref and n.name<>'') order by c.cr desc, c.hp desc", (A,)).fetchone()
         ref = r0[0] if r0 else ""
     print(f"\n## Эталон босса: {ref} [F]")
     for r in db.execute("select ea,cr,hp,ac,bab,attacks,fort,refl,will,str,dex,con,xp14,gold,dialog,scr_combat from cre where resref=?", (ref,)): print("поля:", r)
@@ -252,10 +261,9 @@ def boss(a):
                 print(f"- SPL {sp}: `{fn}` ×{n} — " + LUA_NOTE.get(fn, "функция не прочитана [?]"))
     print("\n## Скрипты и переменные области (слой связей) [F]")
     scr = set()
-    for r in db.execute("select scr_override,scr_special3,scr_special2,scr_combat,scr_movement,scr_team,scr_special1 from l.link_are_actor where upper(area)=?", (A,)):
-        scr |= {x.upper() for x in r if x}
+    scr |= {x.upper() for (x,) in db.execute("select script from v_ascr where upper(area)=?", (A,)) if x}
     scr.add(A)
-    for r in db.execute("select scr_override,scr_combat from cre where resref in (select upper(cre) from l.link_are_actor where upper(area)=?)", (A,)):
+    for r in db.execute("select scr_override,scr_combat from cre where resref in (select upper(cre) from v_aa where upper(area)=?)", (A,)):
         scr |= {x.upper() for x in r if x}
     print("Скрипты (", len(scr), "):", ", ".join(sorted(scr)))
     print("\n| Переменная | scope | доступ | скрипты области | статус | читателей/писателей (всего в игре) |\n|---|---|---|---|---|---|")
@@ -268,7 +276,7 @@ def boss(a):
         nr = len([x for x in g[1].split(";") if x]); nw = len([x for x in g[2].split(";") if x])
         print(f"| {var} | {scope} | {'/'.join(sorted(acc))} | {', '.join(sorted(scs))[:50]} | {g[0]} | {nr}/{nw} |")
     print("\nПеременные смерти существ области и кто их читает:")
-    for r in db.execute("select distinct k.death2 from v_cre k where upper(k.resref) in (select upper(cre) from l.link_are_actor where upper(area)=?) and k.death2 not in ('','None')", (A,)):
+    for r in db.execute("select distinct k.death2 from v_cre k where upper(k.resref) in (select upper(cre) from v_aa where upper(area)=?) and k.death2 not in ('','None')", (A,)):
         g = db.execute("select status,readers,writers from l.link_var_registry where upper(var)=upper(?)", (r[0],)).fetchone()
         print("-", r[0], g)
     print("\nДиалоги, привязанные к области:", sorted({r[0] for r in db.execute("select dlg from l.link_dlg_place where upper(area)=?", (A,))}))
