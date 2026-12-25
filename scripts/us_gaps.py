@@ -52,6 +52,16 @@ def item_sources(c, item_id):
     return out, keys
 
 
+def container_counts(d, resrefs):
+    """Записи контейнеров ARE: (областей, записей, сумма q1, записей с q1=0); None, если are_item нет."""
+    f = os.path.join(d, "atlas_are.db")
+    if not os.path.isfile(f): return None
+    c = sqlite3.connect("file:%s?mode=ro" % f.replace("\\", "/"), uri=True)
+    if not c.execute("select 1 from sqlite_master where name='are_item'").fetchone(): return None
+    q = "select count(distinct upper(area)), count(*), coalesce(sum(q1),0), coalesce(sum(q1=0),0) from are_item where upper(item) in (%s)" % ",".join("?" * len(resrefs))
+    return c.execute(q, resrefs).fetchone()
+
+
 def gaps(d, names):
     c = open_edges(d)
     print("# Пробелы: что по теме не проверено или не найдено\n")
@@ -71,7 +81,11 @@ def gaps(d, names):
             roles = {}
             for role, s, via in src: roles.setdefault(role, []).append((s, via))
             print("\n## %s" % x)
-            print("- найдено [F]: " + (", ".join("%s %d" % (r, len(v)) for r, v in sorted(roles.items())) or "источников нет") + ("; RT-ключи: " + ", ".join(sorted(keys)) if keys else ""))
+            print("- найдено разных источников [F] (contains — это области): " + (", ".join("%s %d" % (r, len(v)) for r, v in sorted(roles.items())) or "источников нет") + ("; RT-ключи: " + ", ".join(sorted(keys)) if keys else ""))
+            n = container_counts(d, sorted({x[4:]} | {k[3:] for k in keys}))
+            if n and n[1]:
+                print("- [F] контейнеры ARE: областей %d, записей %d, сумма q1 %d" % n[:3])
+                if n[3]: print("- [?] записей с q1=0: %d; сколько штук даёт такая запись, не проверено" % n[3])
             if not any(r in roles for r in ("sells", "contains", "gives", "has_item")):
                 print("- [?] не найдено, где взять. Не проверялось: выдача из IEex Lua и эффектами, создание движком")
             users = [r[0] for r in c.execute("select distinct src from edge where dst=? and role='uses_item' order by 1", (x,))]
