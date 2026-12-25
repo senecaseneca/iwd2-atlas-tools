@@ -15,6 +15,7 @@ p = sp.add_parser("forest"); p.add_argument("--cr", type=int, default=0)
 p = sp.add_parser("refs"); p.add_argument("resref")
 p = sp.add_parser("edges"); p.add_argument("resref"); p.add_argument("--n", type=int, default=40)
 p = sp.add_parser("gaps"); p.add_argument("resref", nargs="+")
+p = sp.add_parser("engine"); p.add_argument("query"); p.add_argument("--n", type=int, default=15)
 p = sp.add_parser("dangling")
 p = sp.add_parser("manifest"); p.add_argument("--part", choices=("all", "summary", "components", "tables"), default="all")
 p = sp.add_parser("get"); p.add_argument("resref")
@@ -37,6 +38,10 @@ def path(n, must=True):
     if must and not os.path.isfile(f): sys.exit(f"СТОП: нет {f}")
     return f
 
+if a.cmd == "engine":  # только atlas_engine.db
+    import us_engine_query
+    us_engine_query.show(a.dir, a.query, a.n)
+    sys.exit(0)
 if a.cmd in ("edges", "gaps"):  # свои данные: atlas_edges.db, остальные базы не нужны
     import us_gaps
     if a.cmd == "edges": us_gaps.show_edges(a.dir, a.resref, a.n)

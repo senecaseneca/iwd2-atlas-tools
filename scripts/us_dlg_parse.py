@@ -78,7 +78,7 @@ def parse_dlg(data):
     return states, trans, flags
 
 
-def text_refs(side, text, sigs):
+def text_refs(side, text, sigs, spells={}):
     """-> [(fn, kind, val, extra)] для текста триггера/действий."""
     out = []
     for neg, fn, args in calls(text):
@@ -96,7 +96,7 @@ def text_refs(side, text, sigs):
                 si += 1
             elif par[0] == 'I':
                 try: val = int(v, 0)
-                except ValueError: val = 0
+                except ValueError: val = spells.get(v, v)   # символ IDS не превращается в 0
                 if ii < 3: p['p%d' % (ii + 1)] = val
                 ii += 1
             elif par[0] == 'O' and v.startswith('"') and not objname:
@@ -120,6 +120,10 @@ def main():
         if t is None: sys.exit('СТОП: нет %s.IDS (нужен --game)' % nm)
         for v, lst in B.load_ids_text(t, True).items():
             for n, ps in lst: sigs.setdefault(n.lower(), (n, ps))
+    spells = {}
+    t, lay = B.game_ids(a.game, ids_res, 'SPELL') if a.game else (None, '')
+    for v, lst in (B.load_ids_text(t) if t else {}).items():
+        for n in lst: spells.setdefault(n, v)
     if a.file:
         st, tr, fl = parse_dlg(open(a.file, 'rb').read())
         print('# %s: состояний %d, переходов %d, interrupt-флаги %d' % (os.path.basename(a.file), len(st), len(tr), fl))
@@ -171,14 +175,14 @@ create table meta(k text primary key, v text);""")
         owner = {}
         for i, sref, ft, ntr, trig in st:
             for k in range(ft, ft + ntr): owner[k] = i
-            for fn, kd, v, ex in text_refs('C', trig, sigs):
+            for fn, kd, v, ex in text_refs('C', trig, sigs, spells):
                 db.execute('insert into dlg_ref values(?,?,?,?,?,?,?,?)', (r, i, -1, 'C', fn, kd, v, ex))
                 if kd == 'unknown_fn': unk[v] = unk.get(v, 0) + 1
         for t in tr:
             s_ = owner.get(t['i'], -1)
             db.execute('insert into dlg_trans values(?,?,?,?,?,?,?,?,?,?,?)', (r, s_, t['i'], t['flags'], t['text'], t['journal'], t['trig'], t['act'], t['end'], t['next_dlg'], t['next_state']))
             for side, txt in (('C', t['trig']), ('A', t['act'])):
-                for fn, kd, v, ex in text_refs(side, txt, sigs):
+                for fn, kd, v, ex in text_refs(side, txt, sigs, spells):
                     db.execute('insert into dlg_ref values(?,?,?,?,?,?,?,?)', (r, s_, t['i'], side, fn, kd, v, ex))
                     if kd == 'unknown_fn': unk[v] = unk.get(v, 0) + 1
             if t['next_dlg']:

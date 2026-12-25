@@ -330,7 +330,7 @@ create table bcs_cond(res text, blk int, ord int, tid int, fn text, neg int, p1 
 create table bcs_act(res text, blk int, resp int, ord int, weight int, aid int, fn text, p1 int, x int, y int, p2 int, p3 int, s1 text, s2 text, o0 text, o1 text, o2 text, sig text);
 create table bcs_ref(res text, blk int, side text, fn text, kind text, val text, extra text);
 create table meta(k text primary key, v text);""")
-    bifcache = {}; nerr = 0; t0 = time.time(); unk = {}
+    bifcache = {}; nerr = 0; t0 = time.time(); unk = {}; junk = []
     for b, lst in bifs.items():
         p = ci_path(a.game, b)
         if not p: print('нет BIF:', b); continue
@@ -344,6 +344,7 @@ create table meta(k text primary key, v text);""")
             if data is None: db.execute('insert into bcs_script values(?,?,?,?,?,?,?,?,?)', (r, lay, hb, bifn, 0, 0, 0, 0, 'нет данных в BIF')); nerr += 1; continue
         else:
             data = open(src, 'rb').read()
+        if TOK.sub('', data.decode('latin-1')).strip(): junk.append(r)   # findall молча пропускает такие символы
         try:
             bl = parse_bcs(data)
         except Err as e:
@@ -367,7 +368,7 @@ create table meta(k text primary key, v text);""")
         else: unr += 1
     db.execute("insert into meta values('spell_id_resolved', ?)", ('%d из %d' % (res_n, res_n + unr),))
     db.executescript('create index i_c on bcs_cond(res); create index i_a on bcs_act(res); create index i_r on bcs_ref(kind,val); create index i_r2 on bcs_ref(res);')
-    for k, v in (('schema', SCHEMA), ('game', a.game), ('built', time.strftime('%Y-%m-%d %H:%M:%S')), ('scripts', str(len(jobs))), ('errors', str(nerr))):
+    for k, v in (('schema', SCHEMA), ('game', a.game), ('built', time.strftime('%Y-%m-%d %H:%M:%S')), ('scripts', str(len(jobs))), ('errors', str(nerr)), ('unrecognized', ','.join(junk))):
         db.execute('insert into meta values(?,?)', (k, v))
     db.commit(); n = db.execute('select count(*), sum(n_cond), sum(n_act) from bcs_script').fetchone()
     nr = db.execute('select layer, count(*) from bcs_script group by layer').fetchall()
@@ -378,6 +379,7 @@ create table meta(k text primary key, v text);""")
         if os.path.isdir(bk): shutil.copy2(a.out, os.path.join(bk, 'atlas_bcs.%s.bak' % time.strftime('%Y%m%d_%H%M%S')))
     os.replace(tmp, a.out)
     print('spell_id -> resref по существованию файла [I]: %d из %d' % (res_n, res_n + unr)); print('скриптов %d (триггеров %s, действий %s), по слоям %s, ошибок разбора %d, %.1f c' % (n[0], n[1], n[2], nr, nerr, time.time() - t0))
+    print('скриптов с нераспознанными символами: %d %s' % (len(junk), ', '.join(junk[:10])))
     if unk:
         print('ID без имени в IDS (тип, id): число вхождений ->', sorted(unk.items())[:20])
 

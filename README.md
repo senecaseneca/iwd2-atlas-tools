@@ -32,3 +32,11 @@ py scripts\us_schema.py out.txt
 ## Связи и пробелы (atlas_edges.db)
 `rebuild_all.py --only are,edges,manifest` строит единую таблицу связей из готовых баз.
 `ctx.py --dir <папка> edges <RESREF>` -- связи с доказательностью; `ctx.py --dir <папка> gaps <RESREF> ...` -- что по теме не проверено или не найдено.
+
+## Движок (atlas_engine.db)
+Нужны клоны `thierbig/iwd2r` и `Gibberlings3/iesdp` (читаются на месте, код движка в базу не копируется).
+
+    py repo\scripts\us_engine.py --dir <папка> --iwd2r <клон iwd2r> --iesdp <клон iesdp>
+    py repo\scripts\ctx.py --dir <папка> engine UseItem          (или trigger:0x400F, opcode:98)
+
+Обработчики относятся к восстановленному ванильному движку; патчи IEex берутся из `docs/ieex/site-triage.tsv` iwd2r.
