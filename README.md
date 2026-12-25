@@ -28,3 +28,7 @@ py scripts\us_binref.py "C:\Games\Icewind Dale 2 (ReBuild)" out.txt NAME1 NAME2
 py scripts\us_schema.py out.txt
 ```
 Все `us_*` скрипты читают данные и ничего не изменяют в игре. Изменения игры — только через обратимые компоненты `US_*` WeiDU с резервной копией.
+
+## Связи и пробелы (atlas_edges.db)
+`rebuild_all.py --only are,edges,manifest` строит единую таблицу связей из готовых баз.
+`ctx.py --dir <папка> edges <RESREF>` -- связи с доказательностью; `ctx.py --dir <папка> gaps <RESREF> ...` -- что по теме не проверено или не найдено.

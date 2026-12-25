@@ -10,7 +10,7 @@ set "STEPS=%STEPS: =,%"
 py "%~dp0rebuild_all.py" --game "C:\Games\Icewind Dale 2 (ReBuild)" --dir "%ROOT%" --export C:\Games\IWD2_Atlas_Raw --only %STEPS% || exit /b 1
 set "U=%TEMP%\atlas_data_%RANDOM%%RANDOM%"
 mkdir "%U%" || exit /b 1
-for %%f in (atlas atlas_2da atlas_are atlas_bcs atlas_bif atlas_cre atlas_dlg atlas_ext atlas_ids atlas_links atlas_lua atlas_manifest atlas_spl) do copy "%ROOT%\%%f.db" "%U%\" >nul || exit /b 1
+for %%f in (atlas atlas_2da atlas_are atlas_bcs atlas_bif atlas_cre atlas_dlg atlas_edges atlas_ext atlas_ids atlas_links atlas_lua atlas_manifest atlas_spl) do copy "%ROOT%\%%f.db" "%U%\" >nul || exit /b 1
 echo Atlas DB snapshot (private repo; contains game text; do not publish)> "%U%\README.txt"
 git -C "%U%" init -q -b main || exit /b 1
 git -C "%U%" add -A || exit /b 1

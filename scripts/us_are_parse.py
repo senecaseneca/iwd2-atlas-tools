@@ -4,13 +4,13 @@ Read-only по игре. Запуск:
   py us_are_parse.py --game "C:\\Games\\Icewind Dale 2 (ReBuild)" --out C:\\Games\\IWD2_Atlas_Tools\\atlas_are.db
 Таблицы: are_file(res,layer,has_bif,size,ver,n_actors,err,lvl2,lvl3,script) -- script = скрипт области, resref по смещению 0xA4 (NONE/пусто -> ''); lvl2/lvl3 = байты заголовка 0x54/0x55 (пороги среднего уровня партии для уровней области 2/3, iwd2r CGameArea::Unmarshal) [F код T3]; вид v_are_actor (area_diff_mask, sp_l1..3), are_actor(area,idx,name,x,y,flags,diff,cre,dialog,emb_off,emb_size),
          are_script(area,idx,name,cre,src,off,slot,script) -- src 'actor' (слоты записи актёра ARE) или 'embedded' (слоты встроенного CRE).
-are_region / are_door / are_container -- объекты области; их скрипты попадают и в are_script (src 'region'|'door'|'container', idx -- номер объекта своего вида).
+are_item -- содержимое контейнеров; are_region / are_door / are_container -- объекты области; их скрипты попадают и в are_script (src 'region'|'door'|'container', idx -- номер объекта своего вида).
 Регионы: 0x6C/0x6A, запись 0xC4, скрипт +0x7C; контейнеры: 0x80/0x84, запись 0xC0, скрипт +0x48; двери: 0xB8/0xB4, запись 0xC8, скрипт +0x80 [IESDP are_v9.1].
 Смещения: заголовок 0x64 (актёры, dword), 0x68 (число, word); запись 0x110; диалог +0x48; слоты скриптов +0x50..+0x78 и +0x90;
 CRE +0x80; встроенный CRE +0x88 (смещение, размер) [F, IESDP ARE V9.1 + legacy 53_parse_are_actors.py].
 Имена слотов актёра (override/special3/special2/combat/movement/team/special1) взяты из legacy-парсера -- [?] по смещениям."""
 import argparse, os, sqlite3, struct, sys, time
-SCHEMA = "6"
+SCHEMA = "7"
 ACT_SLOTS = [(0x50, 'override'), (0x58, 'special3'), (0x60, 'special2'), (0x68, 'combat'), (0x70, 'movement'), (0x78, 'team'), (0x90, 'special1')]
 CRE_SLOTS = [(0x274, 'override'), (0x27C, 'special2'), (0x284, 'combat'), (0x28C, 'special3'), (0x294, 'movement'), (0x1AC, 'team'), (0x1B4, 'special1')]
 
@@ -72,6 +72,26 @@ def parse_objects(res, b):
                 out[kind].append((res, i, name, u16(o + 0x24), u32(o + 0x28), u16(o + 0x30), ref(o + 0x78), s, txt(o + 0x58, 32)))
             if s: scr.append((res, i, name, '', kind, so, 'script', s))
     return out['region'], out['door'], out['container'], scr
+
+
+def parse_items(res, b):
+    """Предметы в контейнерах (кучи на земле -- тоже контейнеры): таблица 0x88 (dword) / 0x86 (word), запись 0x14; контейнер: первый 0x40, число 0x44 [IESDP are_v9.1].
+    cont_idx = -1, если запись не принадлежит ни одному контейнеру."""
+    cnt, off = struct.unpack_from('<HI', b, 0x86)
+    if cnt == 0: return []
+    if off + cnt * 0x14 > len(b): raise ValueError('предметы за файлом: %d x 0x14 от 0x%X' % (cnt, off))
+    coff, = struct.unpack_from('<I', b, 0x80); ccnt, = struct.unpack_from('<H', b, 0x84)
+    if ccnt and coff + ccnt * 0xC0 > len(b): raise ValueError('контейнеры за файлом')
+    owner = {}
+    for c in range(ccnt):
+        first, n = struct.unpack_from('<II', b, coff + c * 0xC0 + 0x40)
+        for k in range(first, min(first + n, cnt)): owner[k] = c
+    out = []
+    for i in range(cnt):
+        o = off + i * 0x14
+        q1, q2, q3, fl = struct.unpack_from('<HHHI', b, o + 0x0A)
+        out.append((res, owner.get(i, -1), i, res8(b, o), q1, q2, q3, fl))
+    return out
 
 
 def parse_spawn(res, b):
@@ -139,6 +159,7 @@ create table are_script(area text, idx int, name text, cre text, src text, off i
 create table are_region(area text, idx int, name text, type int, dest text, entrance text, flags int, trapped int, key_item text, script text);
 create table are_door(area text, idx int, name text, door_id text, flags int, trapped int, key_item text, script text, dialog text);
 create table are_container(area text, idx int, name text, type int, flags int, trapped int, key_item text, script text, owner text);
+create table are_item(area text, cont_idx int, idx int, item text, q1 int, q2 int, q3 int, flags int);
 create index i_as on are_script(script); create index i_aa on are_actor(cre);
 create table meta(k text primary key, v text);
 create view v_are_actor as select a.*, a.diff area_diff_mask,
@@ -171,6 +192,8 @@ create view v_are_actor as select a.*, a.diff area_diff_mask,
         db.executemany('insert into are_door values(?,?,?,?,?,?,?,?,?)', doors)
         db.executemany('insert into are_container values(?,?,?,?,?,?,?,?,?)', conts)
         scr = scr + oscr
+        try: db.executemany('insert into are_item values(?,?,?,?,?,?,?,?)', parse_items(r, data))
+        except (ValueError, struct.error) as e: print('предметы', r, e); nerr += 1
         if rr: db.execute('insert into are_rest values(?,?,?,?,?,?,?,?,?,?,?,?)', rr)
         db.executemany('insert into are_rest_cre values(?,?,?,?,?)', rc)
         db.executemany('insert into are_spawn values(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)', sps); db.executemany('insert into are_spawn_cre values(?,?,?,?,?)', scs)
@@ -178,7 +201,7 @@ create view v_are_actor as select a.*, a.diff area_diff_mask,
         tot += len(acts); ts += len(scr)
     no = {k: db.execute('select count(*) from are_' + k).fetchone()[0] for k in ('region', 'door', 'container')}
     ns = db.execute("select count(*) from are_script where src in ('region','door','container')").fetchone()[0]
-    print('объекты: регионов %d, дверей %d, контейнеров %d; из них со скриптом %d' % (no['region'], no['door'], no['container'], ns))
+    print('объекты: регионов %d, дверей %d, контейнеров %d; из них со скриптом %d; предметов в контейнерах %d' % (no['region'], no['door'], no['container'], ns, db.execute('select count(*) from are_item').fetchone()[0]))
     db.execute("insert into meta values('schema',?)", (SCHEMA,)); db.commit(); db.close()
     bak = r'C:\Games\IWD2_Atlas_Backups'
     if os.path.exists(a.out) and os.path.isdir(bak):
