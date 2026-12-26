@@ -16,6 +16,7 @@ p = sp.add_parser("refs"); p.add_argument("resref")
 p = sp.add_parser("edges"); p.add_argument("resref"); p.add_argument("--n", type=int, default=40)
 p = sp.add_parser("gaps"); p.add_argument("resref", nargs="+")
 p = sp.add_parser("engine"); p.add_argument("query"); p.add_argument("--n", type=int, default=15)
+p = sp.add_parser("versions"); p.add_argument("resref", nargs="+")
 p = sp.add_parser("dangling")
 p = sp.add_parser("manifest"); p.add_argument("--part", choices=("all", "summary", "components", "tables"), default="all")
 p = sp.add_parser("get"); p.add_argument("resref")
@@ -38,6 +39,16 @@ def path(n, must=True):
     if must and not os.path.isfile(f): sys.exit(f"СТОП: нет {f}")
     return f
 
+if a.cmd == "versions":  # только atlas_inv.db
+    c = sqlite3.connect("file:%s?mode=ro" % path("atlas_inv.db").replace("\\", "/"), uri=True)
+    for n in a.resref:
+        rows = c.execute("select type, layer, size, sha1, src from instance where resref=? order by type, layer", (n.split(".")[0].upper(),)).fetchall()
+        print("## %s" % n.upper())
+        if not rows: print("- не найдено в BIF и override среди типов данных [F]"); continue
+        for t, lay, size, h, src in rows: print("- %s %s: %s байт, sha1 %s, %s" % (t, lay, size, (h or "?")[:12], src))
+        for t, act, vs in c.execute("select type, active, vs_bif from resource where resref=?", (n.split(".")[0].upper(),)):
+            print("- %s: действует %s [I]%s" % (t, act, {"same": ", копия совпадает с BIF [F]", "differs": ", копия отличается от BIF [F]", "?": ", копия в BIF не прочитана [?]"}.get(vs, "")))
+    sys.exit(0)
 if a.cmd == "engine":  # только atlas_engine.db
     import us_engine_query
     us_engine_query.show(a.dir, a.query, a.n)

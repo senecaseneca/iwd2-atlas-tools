@@ -40,3 +40,6 @@ py scripts\us_schema.py out.txt
     py repo\scripts\ctx.py --dir <папка> engine UseItem          (или trigger:0x400F, opcode:98)
 
 Обработчики относятся к восстановленному ванильному движку; патчи IEex берутся из `docs/ieex/site-triage.tsv` iwd2r.
+
+## Экземпляры ресурсов (atlas_inv.db)
+`rebuild_all.py --only inv,manifest` хеширует копии в BIF и в `override`; `ctx.py --dir <папка> versions <RESREF>` показывает обе.

@@ -12,7 +12,7 @@ H = os.path.dirname(os.path.abspath(__file__))
 ap = argparse.ArgumentParser()
 ap.add_argument("--game", required=True); ap.add_argument("--dir", required=True); ap.add_argument("--export", required=True)
 ap.add_argument("--cre-src", default=""); ap.add_argument("--spl-src", default="")
-ap.add_argument("--backups", default=r"C:\Games\IWD2_Atlas_Backups"); ap.add_argument("--only", default="bif,ext,cre,spl,bcs,dlg,are,2da,ids,lua,edges,manifest")
+ap.add_argument("--backups", default=r"C:\Games\IWD2_Atlas_Backups"); ap.add_argument("--only", default="bif,inv,ext,cre,spl,bcs,dlg,are,2da,ids,lua,edges,manifest")
 ap.add_argument("--report-dir", default=""); a = ap.parse_args()
 only = set(a.only.split(",")); rep = a.report_dir or a.export
 stamp = time.strftime("%Y%m%d_%H%M%S")
@@ -80,6 +80,9 @@ if "lua" in only:
 if "dlg" in only:
     o = fresh("atlas_dlg.db")
     run("dlg", [os.path.join(H, "us_dlg_parse.py"), "--game", a.game, "--out", o]); swap("atlas_dlg.db")
+if "inv" in only:
+    o = fresh("atlas_inv.db")
+    run("inv", [os.path.join(H, "us_inventory.py"), "--game", a.game, "--out", o]); swap("atlas_inv.db")
 if "edges" in only:  # после остальных: собирается из готовых баз
     run("edges", [os.path.join(H, "us_edges.py"), "--dir", a.dir])
 if "manifest" in only:
