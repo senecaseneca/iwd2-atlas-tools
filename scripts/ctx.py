@@ -274,16 +274,12 @@ if a.cmd == "impact":
         add("магазинов (прямо по RESREF)", q1("select count(distinct store) from e.sto_sale where upper(item)=?")[0][0], ", ".join(r[0] for r in q1("select distinct store from e.sto_sale where upper(item)=?")[:12]))
         add("строк RT-таблиц (добыча)", q1("select count(*) from v_rt where upper(item)=?")[0][0], ", ".join(sorted({f"{r[0]}:{r[1]}" for r in q1("select tbl,row from v_rt where upper(item)=?")})[:12]))
         # магазины, контейнеры и инвентари часто называют не сам предмет, а ключ RT: без этого счётчики выше занижены
-        if os.path.isfile(os.path.join(a.dir, "atlas_edges.db")):
-            import us_gaps
-            ec = us_gaps.open_edges(a.dir)
-            src, _ = us_gaps.item_sources(ec, "itm:" + R)
-            for role, label in (("sells", "магазинов"), ("has_item", "существ с предметом"), ("contains", "областей с контейнерами"), ("gives", "выдают (диалоги, скрипты)")):
-                got = sorted({x.split(":", 1)[1] for r, x, via in src if r == role and via})
-                if got: add(label + ", через ключ RT", len(got), ", ".join(got[:12]) + (" …" if len(got) > 12 else ""))
-            if ec.execute("select 1 from source where name='atlas_are.are_item' and status='missing'").fetchone():
-                add("контейнеры", "?", "не прочитаны (нет are_item): rebuild_all.py --only are,edges")
-        else: add("источники через ключ RT", "?", "не проверены: нет atlas_edges.db")
+        import us_gaps
+        via, no_boxes = us_gaps.via_keys(a.dir, R)
+        if via is None: add("источники через ключ RT", "?", "не проверены: нет atlas_edges.db")
+        else:
+            for label, got in via: add(label + ", через ключ RT", len(got), ", ".join(got[:12]) + (" …" if len(got) > 12 else ""))
+            if no_boxes: add("контейнеры", "?", "не прочитаны (нет are_item): rebuild_all.py --only are,edges")
         if HAS_DLG:
             dr = q1("select distinct res from d.dlg_ref where upper(val)=? or upper(extra) like ? order by res", (R, "%" + R + "%"))
             add("диалоги (ссылки в условиях и действиях)", len(dr), ", ".join(r[0] for r in dr[:12]))
@@ -391,6 +387,15 @@ elif a.cmd == "refs":
     tbl("Предмет: у каких существ в инвентаре", ["CRE", "имя", "слот", "где стоит"], "select i.resref, n.name, i.slot, (select group_concat(distinct upper(area)) from " + ACT + " a where upper(a.cre)=i.resref) from cre_item i left join e.cre_name n on upper(n.resref)=i.resref where upper(i.item)=? order by 1")
     tbl("Предмет: в магазинах", ["STO", "запас", "бесконечно"], "select store, stock, infinite from e.sto_sale where upper(item)=?")
     tbl("Предмет: в RT-таблицах (добыча)", ["таблица", "строка", "колонка"], "select tbl, row, col from v_rt where upper(item)=?")
+    if db.execute("select 1 from v_rt where upper(item)=?", (R,)).fetchone():
+        import us_gaps
+        via, no_boxes = us_gaps.via_keys(a.dir, R)
+        if via is None: print("## Через ключ RT: не проверено, нет atlas_edges.db [?]\n")
+        else:
+            print("## Через ключ RT (в строках выше, «по RESREF», их нет): %s" % ("источников нет" if not via else ""))
+            for label, got in via: print("- %s: %d (%s%s)" % (label, len(got), ", ".join(got[:20]), " …" if len(got) > 20 else ""))
+            if no_boxes: print("- [?] контейнеры не прочитаны (нет are_item)")
+            print()
     tbl("Заклинание/умение: у каких существ", ["CRE", "имя", "вид"], "select s.resref, n.name, s.kind from cre_spell s left join e.cre_name n on upper(n.resref)=s.resref where upper(s.spell)=? order by 1")
     tbl("Ресурс как цель эффекта (опкод 500/402/146/147…)", ["источник", "ресурс-источник", "опкод", "p1"], "select src, resref, opcode, p1 from v_effect where upper(resource)=? order by 1,2")
     tbl("Существо: где стоит в областях", ["область", "актёр", "EA"], "select area, actor, ea from v_actor where cre=? order by 1")

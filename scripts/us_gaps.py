@@ -52,6 +52,18 @@ def item_sources(c, item_id):
     return out, keys
 
 
+def via_keys(d, resref):
+    """Источники предмета через ключи RT: [(подпись, [имена])]; None, если нет atlas_edges.db. Плюс флаг «контейнеры не прочитаны»."""
+    if not os.path.isfile(os.path.join(d, "atlas_edges.db")): return None, False
+    c = open_edges(d)
+    src, _ = item_sources(c, "itm:" + resref.upper())
+    out = []
+    for role, label in (("sells", "магазинов"), ("has_item", "существ с предметом"), ("contains", "областей с контейнерами"), ("gives", "выдают (диалоги, скрипты)")):
+        got = sorted({x.split(":", 1)[1] for r, x, via in src if r == role and via})
+        if got: out.append((label, got))
+    return out, bool(c.execute("select 1 from source where name='atlas_are.are_item' and status='missing'").fetchone())
+
+
 def container_counts(d, resrefs):
     """Записи контейнеров ARE: (областей, записей, сумма q1, записей с q1=0); None, если are_item нет."""
     f = os.path.join(d, "atlas_are.db")
