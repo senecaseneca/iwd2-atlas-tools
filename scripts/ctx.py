@@ -11,7 +11,7 @@ import atlas_build as B
 ap = argparse.ArgumentParser(); ap.add_argument("--dir", default="."); ap.add_argument("--out", default=""); ap.add_argument("--normal", action="store_true")  # XP: по умолчанию HoF (CR+10), --normal = обычная сложность  # --out: писать файл сразу в UTF-8 (в PowerShell перенаправление портит кодировку)
 sp = ap.add_subparsers(dest="cmd", required=True)
 p = sp.add_parser("boss"); p.add_argument("area"); p.add_argument("--cr", type=int, required=True); p.add_argument("--ref", default="")
-p = sp.add_parser("forest"); p.add_argument("--cr", type=int, default=0)
+p = sp.add_parser("forest"); p.add_argument("--cr", type=int, default=0); p.add_argument("--area", default=""); p.add_argument("--cre", default="")
 p = sp.add_parser("refs"); p.add_argument("resref")
 p = sp.add_parser("edges"); p.add_argument("resref"); p.add_argument("--n", type=int, default=40)
 p = sp.add_parser("gaps"); p.add_argument("resref", nargs="+")
@@ -506,6 +506,9 @@ elif a.cmd == "chain":
     print("\n## OBSERVED: в игре — [?] не проверено (нужен тест)")
 elif a.cmd == "boss":
     B.boss(types.SimpleNamespace(db=path("atlas_cre.db"), ext=path("atlas_ext.db"), links=path("atlas_links.db", must=False), spl=path("atlas_spl.db"), area=a.area, cr=a.cr, ref=a.ref))
+elif a.cmd == "forest" and a.area:
+    import us_area_add
+    us_area_add.show(db, a.area, a.cre, B.xp, "обычная сложность" if B.XP_OFF == 0 else "HoF, CR+10")
 elif a.cmd == "forest":
     print("# Пакет «монстр в лес»\n\nМетки: [F] файл (override), [I] вывод, [H] гипотеза. «Лес» = флаг Forest в ARE (0x48 бит 4) [F]; подходит ли это вашему определению леса [?].\n")
     areas = [r[0].upper() for r in db.execute("select area from e.are where forest=1 order by area")]
@@ -537,4 +540,5 @@ elif a.cmd == "forest":
     if a.cr:
         print(f"\n## Вписывается ли CR {a.cr} [I]\nМонстр CR {a.cr} даст {B.xp(a.cr)} XP на партию ({"обычная сложность [I]" if B.XP_OFF==0 else "HoF, CR+10 [V]"}).")
         print("Похожие по CR существа вне леса: " + ", ".join(f"{r[0]}({r[1]}, CR{r[2]})" for r in db.execute("select cre,max(coalesce(n.name,'')),cr from v_actor v left join e.cre_name n on upper(n.resref)=v.cre where ea>200 and hp<900 and cr between ? and ? group by cre limit 12", (a.cr-1, a.cr+1))))
-    print("\nНе включено: растительность/звуки/освещение области, расписание спавна по времени, проверка в игре.")
+    print("\nXP посчитан для: %s [I].\nЧто менять и что это затронет в конкретной области: forest --area ARxxxx [--cre RESREF]" % ("обычной сложности" if B.XP_OFF == 0 else "Heart of Fury (CR+10); обычная сложность - ключ --normal перед forest"))
+    print("Не включено: растительность/звуки/освещение области, расписание спавна по времени, проверка в игре.")
