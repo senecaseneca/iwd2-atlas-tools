@@ -41,11 +41,20 @@ def main():
         whole.update(("%s\t%d\t%s\n" % (f.upper(), len(d), s)).encode("utf-8", "surrogateescape"))
         r, t = os.path.splitext(f.upper())
         if t[1:] in TYPES: rows.append((r, t[1:], "override", len(d), s, "override/" + f))
+    backups = []   # копии WeiDU: состояние файла ДО установки компонента
+    broot = os.path.join(a.game, "weidu_external", "backup")
+    for dp, _, fs in os.walk(broot):
+        for f in fs:
+            r, t = os.path.splitext(f.upper())
+            if t[1:] not in TYPES: continue
+            with open(os.path.join(dp, f), "rb") as h: d = h.read()
+            parts = os.path.relpath(dp, broot).split(os.sep)
+            backups.append((r, t[1:], parts[0], parts[1] if len(parts) > 1 else "", len(d), sha1(d), os.path.join(dp, f)))
     tmp = a.out + ".tmp"
     if os.path.exists(tmp): os.remove(tmp)
     db = sqlite3.connect(tmp)
     db.executescript("""create table instance(resref text, type text, layer text, size int, sha1 text, src text);
-create table meta(k text primary key, v text); create index inst_i on instance(resref, type);
+create table meta(k text primary key, v text); create table backup(resref text, type text, mod text, comp text, size int, sha1 text, path text); create index inst_i on instance(resref, type);
 create view resource as select resref, type,
   case when sum(layer='override')>0 then 'override' else 'BIF' end as active,
   sum(layer='BIF') as bif_copies, sum(layer='override') as override_copies,
@@ -54,8 +63,10 @@ create view resource as select resref, type,
        when count(distinct sha1)=1 then 'same' else 'differs' end as vs_bif
   from instance group by resref, type;""")
     db.executemany("insert into instance values(?,?,?,?,?,?)", rows)
+    db.executemany("insert into backup values(?,?,?,?,?,?,?)", backups)
     db.executemany("insert into meta values(?,?)", [("game", a.game), ("built", time.strftime("%Y-%m-%d %H:%M:%S")), ("override_files", str(n_over)), ("override_sha1", whole.hexdigest())])
     db.commit()
+    print("копий WeiDU до изменения: %d (модов %d)" % (len(backups), len({b[2] for b in backups})))
     print("экземпляров %d; файлов в override %d; хеш override %s" % (len(rows), n_over, whole.hexdigest()[:12]))
     print("тип: всего | только BIF | только override | копия совпадает с BIF | отличается | не прочитано")
     for r in db.execute("select type, count(*), sum(active='BIF'), sum(active='override' and bif_copies=0), sum(vs_bif='same'), sum(vs_bif='differs'), sum(vs_bif='?') from resource group by type order by type"):

@@ -46,3 +46,6 @@ py scripts\us_schema.py out.txt
 
 ## Поиск по эффекту
     py repo\scripts\ctx.py --dir <папка> effect 17 98 MEHEALIN      (номера опкодов и функции Lua опкода 500)
+
+## Сравнение диалогов
+    py repo\scripts\us_dlg_diff.py <старый.dlg> <новый.dlg> --game "<папка игры>" --out diff.txt

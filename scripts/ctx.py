@@ -47,6 +47,10 @@ if a.cmd == "versions":  # только atlas_inv.db
         print("## %s" % n.upper())
         if not rows: print("- не найдено в BIF и override среди типов данных [F]"); continue
         for t, lay, size, h, src in rows: print("- %s %s: %s байт, sha1 %s, %s" % (t, lay, size, (h or "?")[:12], src))
+        if c.execute("select 1 from sqlite_master where name='backup'").fetchone():
+            B = c.execute("select type, mod, comp, size, sha1, path from backup where resref=? order by type, mod, comp", (n.split(".")[0].upper(),)).fetchall()
+            for t, mod, comp, size, h, p_ in B: print("- [F] %s менял компонент WeiDU %s #%s; копия до него: %s байт, sha1 %s, %s" % (t, mod, comp, size, h[:12], p_))
+            if not B: print("- в копиях WeiDU не найдено: если файл отличается от BIF, кто изменил, неизвестно [?] (копии могли не сохраниться)")
         for t, act, vs in c.execute("select type, active, vs_bif from resource where resref=?", (n.split(".")[0].upper(),)):
             print("- %s: действует %s [I]%s" % (t, act, {"same": ", копия совпадает с BIF [F]", "differs": ", копия отличается от BIF [F]", "?": ", копия в BIF не прочитана [?]"}.get(vs, "")))
     sys.exit(0)
