@@ -21,6 +21,7 @@ p = sp.add_parser("engine"); p.add_argument("query"); p.add_argument("--n", type
 p = sp.add_parser("versions"); p.add_argument("resref", nargs="+")
 p = sp.add_parser("effect"); p.add_argument("keys", nargs="+"); p.add_argument("--n", type=int, default=100)
 p = sp.add_parser("dangling")
+p = sp.add_parser("golden")  # контрольные вопросы приёмки
 p = sp.add_parser("check"); p.add_argument("--save", action="store_true"); p.add_argument("--force", action="store_true"); p.add_argument("--n", type=int, default=40)
 p = sp.add_parser("manifest"); p.add_argument("--part", choices=("all", "summary", "components", "tables"), default="all")
 p = sp.add_parser("get"); p.add_argument("resref")
@@ -43,6 +44,10 @@ def path(n, must=True):
     if must and not os.path.isfile(f): sys.exit(f"СТОП: нет {f}")
     return f
 
+if a.cmd == "golden":
+    import us_golden
+    us_golden.show(a.dir)
+    sys.exit(0)
 if a.cmd == "pack":
     if a.scenario == "heal":
         import us_pack_heal
@@ -265,9 +270,20 @@ if a.cmd == "impact":
                 add(f"переменная смерти {v}: пишут", sum(1 for u in us if u[0] != "read"))
         add("предметов в инвентаре (шт.)", q1("select count(*) from cre_item where resref=?")[0][0])
     if db.execute("select 1 from e.itm where upper(resref)=?", (R,)).fetchone() or q1("select 1 from cre_item where upper(item)=? limit 1"):
-        add("существ с предметом", q1("select count(distinct resref) from cre_item where upper(item)=?")[0][0])
-        add("магазинов", q1("select count(distinct store) from e.sto_sale where upper(item)=?")[0][0], ", ".join(r[0] for r in q1("select distinct store from e.sto_sale where upper(item)=?")[:12]))
+        add("существ с предметом (прямо по RESREF)", q1("select count(distinct resref) from cre_item where upper(item)=?")[0][0])
+        add("магазинов (прямо по RESREF)", q1("select count(distinct store) from e.sto_sale where upper(item)=?")[0][0], ", ".join(r[0] for r in q1("select distinct store from e.sto_sale where upper(item)=?")[:12]))
         add("строк RT-таблиц (добыча)", q1("select count(*) from v_rt where upper(item)=?")[0][0], ", ".join(sorted({f"{r[0]}:{r[1]}" for r in q1("select tbl,row from v_rt where upper(item)=?")})[:12]))
+        # магазины, контейнеры и инвентари часто называют не сам предмет, а ключ RT: без этого счётчики выше занижены
+        if os.path.isfile(os.path.join(a.dir, "atlas_edges.db")):
+            import us_gaps
+            ec = us_gaps.open_edges(a.dir)
+            src, _ = us_gaps.item_sources(ec, "itm:" + R)
+            for role, label in (("sells", "магазинов"), ("has_item", "существ с предметом"), ("contains", "областей с контейнерами"), ("gives", "выдают (диалоги, скрипты)")):
+                got = sorted({x.split(":", 1)[1] for r, x, via in src if r == role and via})
+                if got: add(label + ", через ключ RT", len(got), ", ".join(got[:12]) + (" …" if len(got) > 12 else ""))
+            if ec.execute("select 1 from source where name='atlas_are.are_item' and status='missing'").fetchone():
+                add("контейнеры", "?", "не прочитаны (нет are_item): rebuild_all.py --only are,edges")
+        else: add("источники через ключ RT", "?", "не проверены: нет atlas_edges.db")
         if HAS_DLG:
             dr = q1("select distinct res from d.dlg_ref where upper(val)=? or upper(extra) like ? order by res", (R, "%" + R + "%"))
             add("диалоги (ссылки в условиях и действиях)", len(dr), ", ".join(r[0] for r in dr[:12]))
@@ -398,16 +414,21 @@ elif a.cmd == "refs":
         tbl("DLG (полный разбор override+BIF): ссылки на значение", ["диалог", "состояние", "переход", "сторона", "функция", "вид", "примечание"], "select res, st, tr, case side when 'C' then 'условие' else 'действие' end, fn, kind, val||' '||extra from d.dlg_ref where upper(val)=? or upper(extra) like ? order by res, st, tr", (R, "%" + R + "%"))
 elif a.cmd == "var":
     V = a.name.upper()
-    print(f"# Переменная {V}: кто читает и пишет [F; без LIMIT; регистр не важен]\n")
+    SC = ""
+    if V.startswith("VAR:"): V = V[4:]
+    if ":" in V: SC, V = V.split(":", 1)  # GLOBAL:ИМЯ, MYAREA:ИМЯ - так переменные пишут edges и forest
+    print(f"# Переменная {V}{' (область ' + SC + ')' if SC else ''}: кто читает и пишет [F; без LIMIT; регистр не важен]\n")
     if not HAS_BCS: print("BCS: atlas_bcs.db нет (rebuild_all.py --only bcs) [?]\n")
     else:
         rows = db.execute("select res, side, fn, kind, upper(extra) sc, count(*) n from k.bcs_ref where kind in ('var_read','var_write','timer') and upper(val)=? group by res, side, fn, kind, sc order by sc, kind, res", (V,)).fetchall()
+        rows = [r for r in rows if not SC or r[4] == SC]
         print(f"## BCS (override+BIF): {len(rows)} групп, скриптов {len({r[0] for r in rows})}\n| область | вид | функция | скрипт | число |\n|---|---|---|---|---|")
         for res, side, fn, kd, sc, n in rows[:80]: print(f"| {sc} | {kd} | {fn} | {res} | {n} |")
         if len(rows) > 80: print(f"… ещё {len(rows)-80}")
         print()
     if HAS_DLG:
         rows = db.execute("select res, st, tr, side, fn, kind, upper(extra) from d.dlg_ref where kind in ('var_read','var_write','timer') and upper(val)=? order by 7, kind, res", (V,)).fetchall()
+        rows = [r for r in rows if not SC or r[6] == SC]
         print(f"## Диалоги (DLG из игры, override+BIF): {len(rows)}; диалогов {len({r[0] for r in rows})}\n| область | вид | функция | диалог | состояние | переход |\n|---|---|---|---|---|---|")
         for res, st, tr, side, fn, kd, sc in rows[:80]: print(f"| {sc} | {kd} | {fn} | {res} | {st} | {tr} |")
         if len(rows) > 80: print(f"… ещё {len(rows)-80}")

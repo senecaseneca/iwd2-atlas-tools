@@ -22,7 +22,14 @@ def show(d, query, limit=15):
     meta = dict(c.execute("select k, v from meta"))
     print("# Движок: %s\nИсточник: iwd2r %s, ВАНИЛЬНЫЙ движок восстановлен [F кода, не V]; для ReBuild в игре не проверено.\n" % (query, meta.get("iwd2r", "?")))
     if not keys:
-        print("Не найдено в IDS игры, IESDP (iwd2) и ветках switch движка."); 
+        lf = os.path.join(d, "atlas_lua.db")
+        hit = sqlite3.connect("file:%s?mode=ro" % lf.replace("\\", "/"), uri=True).execute("select name, file, line from lua_func where lower(name)=? order by file, line", (q.lower(),)).fetchall() if os.path.isfile(lf) else []
+        if hit:
+            print("Это не действие, триггер или опкод движка, а функция Lua из установки (IEex/EE):")
+            for n, file, line in hit: print("- [F] `%s` %s:%d" % (n, file, line))
+            print("\nКто её вызывает через опкод 500: effect %s. Что она делает, здесь не разобрано [?]." % hit[0][0])
+            return
+        print("Не найдено в IDS игры, IESDP (iwd2), ветках switch движка" + (" и функциях Lua." if os.path.isfile(lf) else "; функции Lua не проверялись (нет atlas_lua.db) [?].")); 
         if kind == "opcode" or (kind is None and q.isdigit()): print("Опкоды выше ванильных добавлены IEex/EE; их обработчики здесь не разобраны [?].")
         return
     if len(keys) > limit: print("Совпадений %d, показаны первые %d; уточните имя или префикс action:/trigger:/opcode:\n" % (len(keys), limit))
