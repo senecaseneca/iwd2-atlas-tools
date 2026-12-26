@@ -6,7 +6,7 @@ import os, sqlite3
 CAST = {146: "накладывает заклинание", 148: "накладывает в точку", 402: "добавляет эффекты из", 429: "при ударе по носителю", 430: "снаряд с эффектами из"}
 TABLES = (("atlas_ext.db", "itm_effect", "itm"), ("atlas_spl.db", "spl_effect", "spl"))
 # опкод 288 с p2=224: IWD2EE повторяет resource каждые p1*15 тиков (при флаге 0x100000 в save_type - каждые p1 тиков)
-REPEAT_SRC = "RedChimera/IWD2EE@60de546 IEex_IWD2_State.lua:12510"
+REPEAT_SRC = "override/IEex_IWD2_State.lua:12510,12520 (сверено на сборке 19.07.2026; так же в RedChimera/IWD2EE@60de546)"
 
 
 def how(op, p1, p2, timing, dur, st):
@@ -70,5 +70,5 @@ def show(d, keys, limit=100):
         for k, r, n, ch, h in out[:limit]: print("| %s | %s | %s | %s | %s |" % (k, r, n, ch, h))
         if len(out) > limit: print("… ещё %d строк (увеличьте --n)" % (len(out) - limit))
         if any("288/224" in x[4] for x in out):
-            print("\n[F код репозитория] повтор 288/224: %s; совпадает ли Lua на установке, не проверено [?]" % REPEAT_SRC)
+            print("\n[F код] повтор 288/224: %s. Расчёт числа повторов - вывод [I], в игре не проверено [?]" % REPEAT_SRC)
     print("Не прослежено: EFF-файлы, вызовы из функций Lua (опкод 500) и из скриптов [?]; вложенность не глубже 3.")
