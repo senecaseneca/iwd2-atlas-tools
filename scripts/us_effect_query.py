@@ -12,8 +12,17 @@ REPEAT_SRC = "override/IEex_IWD2_State.lua:12510,12520 (сверено на сб
 def how(op, p1, p2, timing, dur, st):
     if op in CAST: return "опкод %d: %s" % (op, CAST[op])
     period = max(p1, 1) * (1 if st & 0x100000 else 15)
-    n = " , за duration %d с - около %d раз" % (dur, dur * 15 // period) if timing == 0 and dur > 0 else ""
-    return "опкод 288/224: повтор каждые %d тиков%s" % (period, n.replace(" ,", ","))
+    n = ", за duration %d (%d тиков) - около %d раз" % (dur, dur * 15, dur * 15 // period) if timing == 0 and dur > 0 else ""
+    return "опкод 288/224: повтор каждые %d тиков%s" % (period, n)
+
+
+def healin(p1, p2, st):
+    """MEHEALIN (IEex_IWD2_State.lua:4229): p1 = бонус (младшие 16 бит) | грани << 16 | число костей << 24."""
+    bonus, sides, num = ((p1 & 0xFFFF) ^ 0x8000) - 0x8000, (p1 >> 16) & 0xFF, (p1 >> 24) & 0xFF
+    bonus = {3: "мод.CHA*ур.паладина", 4: "мод.WIS*ур.монаха", 5: "2*ур.жреца"}.get(p2, bonus)   # мод. не меньше 1
+    dice = "%dd%d" % (num, sides) if num and sides else ""
+    text = "+".join(x for x in (dice, str(bonus) if bonus != 0 else "") if x) or "0"
+    return text + ("; нежити - урон" if st & 0x1000000 else "")
 
 
 def invokers(d, spells, depth=3):
@@ -52,16 +61,21 @@ def show(d, keys, limit=100):
         for k in keys:
             if k.isdigit(): where.append("opcode=?"); args.append(int(k))
             else: where.append("(opcode=500 and upper(resource)=?)"); args.append(k.upper())
-        rows = c.execute("select e.resref, n.name, e.opcode, e.p1, e.p2, e.duration, e.dice_thrown, e.dice_sides, e.resource from %s e left join %s n on n.resref=e.resref where %s order by e.resref, e.opcode"
+        rows = c.execute("select e.resref, n.name, e.opcode, e.p1, e.p2, e.duration, e.dice_thrown, e.dice_sides, e.resource, e.save_type from %s e left join %s n on n.resref=e.resref where %s order by e.resref, e.opcode"
                          % (table, names, " or ".join(where).replace("opcode", "e.opcode").replace("resource", "e.resource")), args).fetchall()
         rows = list(dict.fromkeys(rows))
         if names == "spl": spells = sorted({r[0].upper() for r in rows})
         print("## %s: ресурсов %d, эффектов %d" % (names.upper(), len({r[0] for r in rows}), len(rows)))
-        if rows: print("| resref | имя | опкод | p1 | p2 | duration | кости | resource |\n|---|---|---|---|---|---|---|---|")
-        for r, n, op, p1, p2, dur, dt, ds, res in rows[:limit]:
-            print("| %s | %s | %d | %d | %d | %d | %s | %s |" % (r, n or "", op, p1, p2, dur, "%dd%d" % (dt, ds) if dt or ds else "", res or ""))
+        mh = any(x[2] == 500 and (x[8] or "").upper() == "MEHEALIN" for x in rows)
+        if rows: print("| resref | имя | опкод | p1 | p2 | duration | кости | resource |%s\n|---|---|---|---|---|---|---|---|%s" % ((" MEHEALIN: HP |", "---|") if mh else ("", "")))
+        for r, n, op, p1, p2, dur, dt, ds, res, st in rows[:limit]:
+            line = "| %s | %s | %d | %d | %d | %d | %s | %s |" % (r, n or "", op, p1, p2, dur, "%dd%d" % (dt, ds) if dt or ds else "", res or "")
+            if mh: line += " %s |" % (healin(p1, p2, st) if op == 500 and (res or "").upper() == "MEHEALIN" else "")
+            print(line)
         if len(rows) > limit: print("… ещё %d (увеличьте --n)" % (len(rows) - limit))
         print()
+    if any(k.upper() == "MEHEALIN" for k in keys):
+        print("[F код] MEHEALIN: override/IEex_IWD2_State.lua:4229. Сверху действуют модификаторы лечащего (опкод 288 с p2=191 - добавка и множитель, 238 - максимум, усиление x1.5); здесь они не посчитаны [?]\n")
     inv = invokers(d, spells)
     print("## Через вызов найденных заклинаний: ресурсов %d" % len(inv))
     if inv:
