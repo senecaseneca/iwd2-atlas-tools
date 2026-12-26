@@ -67,7 +67,7 @@ def parse_dlg(data):
     states, trans = [], []
     for i in range(ns):
         sref, ft, ntr, ti = struct.unpack_from('<IIII', data, so + 16 * i)
-        states.append((i, sref, ft, ntr, st_trg[ti] if ti != 0xFFFFFFFF and ti < nst else ''))
+        states.append((i, sref, ft, ntr, st_trg[ti] if ti != 0xFFFFFFFF and ti < nst else '', ti if ti != 0xFFFFFFFF else -1))
     for i in range(nt):
         fl, txt, jr, tri, aci = struct.unpack_from('<IIIII', data, to + 32 * i)
         nres = data[to + 32 * i + 20:to + 32 * i + 28].split(b'\0')[0].decode('latin-1').upper()
@@ -127,8 +127,8 @@ def main():
     if a.file:
         st, tr, fl = parse_dlg(open(a.file, 'rb').read())
         print('# %s: состояний %d, переходов %d, interrupt-флаги %d' % (os.path.basename(a.file), len(st), len(tr), fl))
-        for i, sref, ft, ntr, trig in st:
-            print('S%d strref=%d trig=%r переходы %d..%d' % (i, sref, trig, ft, ft + ntr - 1))
+        for i, sref, ft, ntr, trig, ti in st:
+            print('S%d strref=%d порядок=%d trig=%r переходы %d..%d' % (i, sref, ti, trig, ft, ft + ntr - 1))
             for t in tr[ft:ft + ntr]:
                 print('   T%d fl=0x%X text=%d journal=%d trig=%r act=%r -> %s' % (t['i'], t['flags'], t['text'], t['journal'], t['trig'], t['act'], 'END' if t['end'] else '%s:%d' % (t['next_dlg'], t['next_state'])))
         return
@@ -147,7 +147,7 @@ def main():
     db = sqlite3.connect(tmp)
     db.executescript("""
 create table dlg_file(res text primary key, layer text, has_bif int, size int, n_states int, n_trans int, interrupt int, err text);
-create table dlg_state(res text, st int, strref int, first_tr int, n_tr int, trig text);
+create table dlg_state(res text, st int, strref int, first_tr int, n_tr int, trig text, trig_idx int);
 create table dlg_trans(res text, st int, tr int, flags int, text int, journal int, trig text, act text, is_end int, next_dlg text, next_state int);
 create table dlg_ref(res text, st int, tr int, side text, fn text, kind text, val text, extra text);
 create table meta(k text primary key, v text);""")
@@ -171,9 +171,9 @@ create table meta(k text primary key, v text);""")
         except (DErr, struct.error) as e:
             db.execute('insert into dlg_file values(?,?,?,?,?,?,?,?)', (r, lay, hb, len(data), 0, 0, 0, str(e))); nerr += 1; continue
         db.execute('insert into dlg_file values(?,?,?,?,?,?,?,?)', (r, lay, hb, len(data), len(st), len(tr), fl, ''))
-        db.executemany('insert into dlg_state values(?,?,?,?,?,?)', [(r,) + s for s in st])
+        db.executemany('insert into dlg_state values(?,?,?,?,?,?,?)', [(r,) + s for s in st])
         owner = {}
-        for i, sref, ft, ntr, trig in st:
+        for i, sref, ft, ntr, trig, ti in st:
             for k in range(ft, ft + ntr): owner[k] = i
             for fn, kd, v, ex in text_refs('C', trig, sigs, spells):
                 db.execute('insert into dlg_ref values(?,?,?,?,?,?,?,?)', (r, i, -1, 'C', fn, kd, v, ex))
