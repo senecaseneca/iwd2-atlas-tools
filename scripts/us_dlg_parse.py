@@ -51,6 +51,20 @@ def calls(text):
     return res
 
 
+def read_tlk(game, refs):
+    """{strref: текст} из dialog.tlk (cp1251) для номеров, на которые ссылаются диалоги; {} если файла нет."""
+    p = B.ci_path(game, 'dialog.tlk') or B.ci_path(game, 'lang/ru_RU/dialog.tlk')
+    if not p: return {}
+    with open(p, 'rb') as f: T = f.read()
+    n, start = struct.unpack_from('<I', T, 0x0A)[0], struct.unpack_from('<I', T, 0x0E)[0]
+    out = {}
+    for i in refs:
+        if 0 <= i < n:
+            off, ln = struct.unpack_from('<II', T, 0x12 + i * 26 + 0x12)
+            out[i] = T[start + off:start + off + ln].decode('cp1251', 'replace').replace('\0', '')
+    return out
+
+
 def parse_dlg(data):
     if data[:4] != b'DLG ' or data[4:8] != b'V1.0': raise DErr('не DLG V1.0: %r' % data[:8])
     ns, so, nt, to, sto, nst, tto, ntt, ao, na = struct.unpack_from('<10I', data, 8)
@@ -187,6 +201,11 @@ create table meta(k text primary key, v text);""")
                     if kd == 'unknown_fn': unk[v] = unk.get(v, 0) + 1
             if t['next_dlg']:
                 db.execute('insert into dlg_ref values(?,?,?,?,?,?,?,?)', (r, s_, t['i'], 'A', 'next', 'dialog_next', t['next_dlg'], str(t['next_state'])))
+    refs = {x for (x,) in db.execute('select strref from dlg_state union select text from dlg_trans where text>=0 union select journal from dlg_trans where journal>=0')}
+    texts = read_tlk(a.game, refs)
+    db.execute('create table dlg_text(strref int primary key, text text)')
+    db.executemany('insert into dlg_text values(?,?)', texts.items())
+    print('текстов из dialog.tlk: %d из %d номеров' % (len(texts), len(refs)))
     db.executescript('create index i1 on dlg_ref(kind,val); create index i2 on dlg_ref(res); create index i3 on dlg_trans(res); create index i4 on dlg_state(res);')
     for k, v in (('schema', SCHEMA), ('game', a.game), ('built', time.strftime('%Y-%m-%d %H:%M:%S')), ('files', str(len(jobs))), ('errors', str(nerr))): db.execute('insert into meta values(?,?)', (k, v))
     db.commit()
