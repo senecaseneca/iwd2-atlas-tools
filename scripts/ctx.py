@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # ctx.py: единая точка входа Atlas. Подключает базы ТОЛЬКО на чтение, строит временные представления, выдаёт пакеты контекста.
 #   py ctx.py --dir C:\Games\IWD2_Atlas_Tools boss AR6050 --cr 22 [--ref 60GUARDI]
-#   py ctx.py --dir ... forest [--cr 10]      # сценарий «монстр в лес»
+#   py ctx.py --dir ... pack heal                                  # сценарий «лечебное зелье»
+#   py ctx.py --dir ... pack forest [--area ARxxxx --cre RESREF]   # сценарий «монстр в лес»
 #   py ctx.py --dir ... sql "select ..."       # произвольный запрос
 # Файлы в --dir: atlas_cre.db, atlas_ext.db, atlas_spl.db и разборы atlas_{bif,are,bcs,dlg,2da,ids,lua}.db. atlas.db и atlas_links.db (legacy) не нужны.
 import argparse, os, sqlite3, sys, types, collections
@@ -12,6 +13,7 @@ ap = argparse.ArgumentParser(); ap.add_argument("--dir", default="."); ap.add_ar
 sp = ap.add_subparsers(dest="cmd", required=True)
 p = sp.add_parser("boss"); p.add_argument("area"); p.add_argument("--cr", type=int, required=True); p.add_argument("--ref", default="")
 p = sp.add_parser("forest"); p.add_argument("--cr", type=int, default=0); p.add_argument("--area", default=""); p.add_argument("--cre", default="")
+p = sp.add_parser("pack"); p.add_argument("scenario", choices=("heal", "forest")); p.add_argument("--area", default=""); p.add_argument("--cre", default=""); p.add_argument("--cr", type=int, default=0)  # сценарии приёмки одной командой
 p = sp.add_parser("refs"); p.add_argument("resref")
 p = sp.add_parser("edges"); p.add_argument("resref"); p.add_argument("--n", type=int, default=40)
 p = sp.add_parser("gaps"); p.add_argument("resref", nargs="+")
@@ -41,6 +43,12 @@ def path(n, must=True):
     if must and not os.path.isfile(f): sys.exit(f"СТОП: нет {f}")
     return f
 
+if a.cmd == "pack":
+    if a.scenario == "heal":
+        import us_pack_heal
+        us_pack_heal.show(a.dir)
+        sys.exit(0)
+    a.cmd = "forest"
 if a.cmd == "check":
     import us_check
     us_check.show(a.dir, a.save, a.force, a.n)
@@ -514,6 +522,15 @@ elif a.cmd == "boss":
 elif a.cmd == "forest" and a.area:
     import us_area_add
     us_area_add.show(db, a.area, a.cre, B.xp, "обычная сложность" if B.XP_OFF == 0 else "HoF, CR+10")
+    A = a.area.upper()
+    if db.execute("select 1 from r.are_file where upper(res)=?", (A,)).fetchone():
+        print()
+        enc_rows("area", A)
+        if HAS_BCS:
+            made = sorted({r[0] for r in script_spawns(A)})
+            print("## Уже создаются скриптами области и объектов [F: текст; выполняется ли блок - ?]: %s\n" % (", ".join(made) or "нет"))
+        other = db.execute("select min(v.cr), max(v.cr) from v_actor v join e.are f on upper(f.area)=v.area where f.forest=1 and v.ea>200 and v.hp<900").fetchone()
+        print("Для сравнения: CR врагов во всех областях с флагом Forest %s-%s [F]. Список областей: pack forest без --area." % other)
 elif a.cmd == "forest":
     print("# Пакет «монстр в лес»\n\nМетки: [F] файл (override), [I] вывод, [H] гипотеза. «Лес» = флаг Forest в ARE (0x48 бит 4) [F]; подходит ли это вашему определению леса [?].\n")
     areas = [r[0].upper() for r in db.execute("select area from e.are where forest=1 order by area")]
