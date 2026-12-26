@@ -1,0 +1,8 @@
+# знак  источник  роль  цель      (+ связь должна быть, - не должна)
++ dlg:10REIG takes itm:00POTN04
++ are:AR5015 places cre:50TROSN
++ cre:50TROSN death_var var:GLOBAL:50TROSN
++ dlg:USALCP01 opens_store sto:USALCP05
++ are:AR6050 places cre:60GUARDI
+- are:AR5015 places cre:60GUARDI
+- dlg:10REIG takes itm:00POTN26

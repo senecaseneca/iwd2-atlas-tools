@@ -19,6 +19,7 @@ p = sp.add_parser("engine"); p.add_argument("query"); p.add_argument("--n", type
 p = sp.add_parser("versions"); p.add_argument("resref", nargs="+")
 p = sp.add_parser("effect"); p.add_argument("keys", nargs="+"); p.add_argument("--n", type=int, default=100)
 p = sp.add_parser("dangling")
+p = sp.add_parser("check"); p.add_argument("--save", action="store_true"); p.add_argument("--force", action="store_true"); p.add_argument("--n", type=int, default=40)
 p = sp.add_parser("manifest"); p.add_argument("--part", choices=("all", "summary", "components", "tables"), default="all")
 p = sp.add_parser("get"); p.add_argument("resref")
 p = sp.add_parser("similar"); p.add_argument("resref"); p.add_argument("--n", type=int, default=15)
@@ -40,6 +41,10 @@ def path(n, must=True):
     if must and not os.path.isfile(f): sys.exit(f"СТОП: нет {f}")
     return f
 
+if a.cmd == "check":
+    import us_check
+    us_check.show(a.dir, a.save, a.force, a.n)
+    sys.exit(0)
 if a.cmd == "versions":  # только atlas_inv.db
     c = sqlite3.connect("file:%s?mode=ro" % path("atlas_inv.db").replace("\\", "/"), uri=True)
     for n in a.resref:

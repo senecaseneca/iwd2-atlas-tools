@@ -49,3 +49,10 @@ py scripts\us_schema.py out.txt
 
 ## Сравнение диалогов
     py repo\scripts\us_dlg_diff.py <старый.dlg> <новый.dlg> --game "<папка игры>" --out diff.txt
+
+## Проверка после мода
+    py repo\scripts\ctx.py --dir <папка> check --save   # до установки мода
+    (установить мод, пересобрать базы rebuild_all.py)
+    py repo\scripts\ctx.py --dir <папка> --out check.txt check
+Показывает только новое: ссылки на отсутствующие ресурсы, переменные без писателя, ошибки разбора,
+пропавшие связи из `scripts/link_tests.tsv`, компоненты WeiDU и изменённые ресурсы (нужна atlas_inv.db).
