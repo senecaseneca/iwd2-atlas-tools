@@ -70,8 +70,8 @@ def collect(d, tests):
     meta = dict(e.execute("select k, v from meta"))
     sources = dict(e.execute("select name, status from source"))
     mf, comps = ro(d, "atlas_manifest"), None
-    if has(mf, "component"):
-        comps = sorted(" ".join(str(x) for x in r) for r in mf.execute("select * from component"))
+    if has(mf, "components"):
+        comps = sorted(" ".join(str(x) for x in r) for r in mf.execute("select * from components"))
     return {"built": meta.get("built_at", "?"), "resources_from": src, "skipped": skipped, "tests": n_tests,
             "sources": sources, "findings": F, "shas": shas, "components": comps}
 

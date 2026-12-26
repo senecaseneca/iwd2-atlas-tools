@@ -1,0 +1,17 @@
+BACKUP ~weidu_external/backup/us_check_test~
+AUTHOR ~US~
+
+// Temporary component for testing "ctx.py check". Adds three new files, changes no existing ones. Uninstall after the test.
+BEGIN ~US_CHECK_TEST: temporary Atlas check test (adds USCHKIT, USCHKSP, USCHKST)~
+
+COPY_EXISTING ~00potn04.itm~ ~override/uschkit.itm~
+
+COPY_EXISTING ~sppr101.spl~ ~override/uschksp.spl~
+
+// copy of a store; its first item for sale is renamed to a resref that does not exist
+COPY_EXISTING ~50limha.sto~ ~override/uschkst.sto~
+  READ_LONG 0x34 sale_offset
+  READ_LONG 0x38 sale_count
+  PATCH_IF sale_count > 0 BEGIN
+    WRITE_ASCIIE sale_offset ~USCHKNO~ #8
+  END
