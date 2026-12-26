@@ -43,7 +43,10 @@ def show(d, query, limit=15):
             H = c.execute("select addr, kind, lua_site, what, present from hook where func=? order by addr", (disp,)).fetchall()
             if H:
                 print("- патчи самого диспетчера `%s` (%d, к этому ID могут не относиться):" % (disp, len(H)))
-                for x, lk, site, what, pr in H[:8]: print("  - %s 0x%X %s%s: %s" % (lk, x, site, "" if pr else " (нет в установке)", what[:160]))
+                fn = re.escape((rows[0][0] or "").split("(")[0])
+                mine = [h for h in H if fn and re.search(r"\b%s\(" % fn, h[3], re.I)]
+                if mine: print("  - [I] по описанию к этому ID относятся: " + ", ".join("0x%X" % h[0] for h in mine))
+                for x, lk, site, what, pr in (mine + [h for h in H if h not in mine])[:8]: print("  - %s 0x%X %s%s: %s" % (lk, x, site, "" if pr else " (нет в установке)", what[:160]))
                 if len(H) > 8: print("  - … ещё %d" % (len(H) - 8))
         print()
     print("## Не проверено\n- [?] патчи в функциях, которые обработчик вызывает дальше\n- [?] новые действия, триггеры и опкоды, которые IEex/EE определяют в Lua")

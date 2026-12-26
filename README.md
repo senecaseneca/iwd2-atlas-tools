@@ -43,3 +43,6 @@ py scripts\us_schema.py out.txt
 
 ## Экземпляры ресурсов (atlas_inv.db)
 `rebuild_all.py --only inv,manifest` хеширует копии в BIF и в `override`; `ctx.py --dir <папка> versions <RESREF>` показывает обе.
+
+## Поиск по эффекту
+    py repo\scripts\ctx.py --dir <папка> effect 17 98 MEHEALIN      (номера опкодов и функции Lua опкода 500)

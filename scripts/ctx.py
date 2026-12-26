@@ -17,6 +17,7 @@ p = sp.add_parser("edges"); p.add_argument("resref"); p.add_argument("--n", type
 p = sp.add_parser("gaps"); p.add_argument("resref", nargs="+")
 p = sp.add_parser("engine"); p.add_argument("query"); p.add_argument("--n", type=int, default=15)
 p = sp.add_parser("versions"); p.add_argument("resref", nargs="+")
+p = sp.add_parser("effect"); p.add_argument("keys", nargs="+"); p.add_argument("--n", type=int, default=100)
 p = sp.add_parser("dangling")
 p = sp.add_parser("manifest"); p.add_argument("--part", choices=("all", "summary", "components", "tables"), default="all")
 p = sp.add_parser("get"); p.add_argument("resref")
@@ -48,6 +49,10 @@ if a.cmd == "versions":  # только atlas_inv.db
         for t, lay, size, h, src in rows: print("- %s %s: %s байт, sha1 %s, %s" % (t, lay, size, (h or "?")[:12], src))
         for t, act, vs in c.execute("select type, active, vs_bif from resource where resref=?", (n.split(".")[0].upper(),)):
             print("- %s: действует %s [I]%s" % (t, act, {"same": ", копия совпадает с BIF [F]", "differs": ", копия отличается от BIF [F]", "?": ", копия в BIF не прочитана [?]"}.get(vs, "")))
+    sys.exit(0)
+if a.cmd == "effect":
+    import us_effect_query
+    us_effect_query.show(a.dir, a.keys, a.n)
     sys.exit(0)
 if a.cmd == "engine":  # только atlas_engine.db
     import us_engine_query
@@ -259,9 +264,9 @@ if a.cmd == "impact":
     print("| что затронуто | сколько | детали |\n|---|---|---|")
     for w, n, d in rows: print(f"| {w} | {n} | {d} |")
     if HAS_BCS:
-        print("\nНе покрыто [?]: ARE-контейнеры/ground items из atlas.db; Lua IEex (динамические имена); ссылки в BCS по числовому ID заклинания видны только если номер сопоставлен файлу (метка [I] в extra); имена объектов (objname) — это скриптовые имена, не обязательно resref CRE.")
+        print("\nНе покрыто [?]: содержимое контейнеров ARE (см. edges); Lua IEex (динамические имена); ссылки в BCS по числовому ID заклинания видны только если номер сопоставлен файлу (метка [I] в extra); имена объектов (objname) — это скриптовые имена, не обязательно resref CRE.")
     else:
-        print("\nНе покрыто [?]: скрипты — в `link_script_ref` только условия Dead/Exists (188 скриптов), полного разбора триггеров и действий BCS нет (результат «0 скриптов» ≠ «нет ссылок»; соберите `rebuild_all.py --only bcs`);  ARE-контейнеры/ground items из atlas.db, Lua IEex (динамические имена).")
+        print("\nНе покрыто [?]: скрипты — в `link_script_ref` только условия Dead/Exists (188 скриптов), полного разбора триггеров и действий BCS нет (результат «0 скриптов» ≠ «нет ссылок»; соберите `rebuild_all.py --only bcs`);  содержимое контейнеров ARE, Lua IEex (динамические имена).")
     sys.exit(0)
 if a.cmd == "manifest":
     mp = os.path.join(a.dir, "atlas_manifest.db")
@@ -386,6 +391,7 @@ elif a.cmd == "var":
         rows = db.execute("select res, st, tr, side, fn, kind, upper(extra) from d.dlg_ref where kind in ('var_read','var_write','timer') and upper(val)=? order by 7, kind, res", (V,)).fetchall()
         print(f"## Диалоги (DLG из игры, override+BIF): {len(rows)}; диалогов {len({r[0] for r in rows})}\n| область | вид | функция | диалог | состояние | переход |\n|---|---|---|---|---|---|")
         for res, st, tr, side, fn, kd, sc in rows[:80]: print(f"| {sc} | {kd} | {fn} | {res} | {st} | {tr} |")
+        if len(rows) > 80: print(f"… ещё {len(rows)-80}")
         print()
     for t, sql in (("Писатели движка при смерти существ (CRE/актёр ARE)", "select src_type, src, access, fn, n from v_vu where var=? and src_type in ('cre','are_actor') order by 1,2"),
                    ("Статус переменной", "select status from v_vr where var=?"),
@@ -395,6 +401,7 @@ elif a.cmd == "var":
         print(f"## {t}: {len(rows)}")
         for r in rows[:60]: print("- " + " | ".join(map(str, r)))
         print()
+    print("Искали: BCS и DLG из игры, смерть существ (CRE, актёры ARE). Не искали [?]: Lua IEex, записи переменных в самом движке, сохранения.")
     sys.exit(0)
 elif a.cmd == "script":
     R = a.resref.upper()
