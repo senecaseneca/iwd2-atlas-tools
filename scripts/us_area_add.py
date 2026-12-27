@@ -14,13 +14,20 @@ def show(db, area, cre, xp, mode):
     print("# Добавить существо в %s\n" % A)
     print("[F] %s.ARE: слой %s, актёров %d. Скрипт области `%s`: %s. Кто менял файл: versions %s\n" % (A, layer, n, script, "слой " + sl[0][0] if sl else "не найден [?]", A))
 
-    act = q("select name, cre, x, y from r.are_actor where upper(area)=? order by name", A)
+    act = q("select name, cre, x, y, diff from r.are_actor where upper(area)=? order by name", A)
+    lvl2, lvl3 = q("select lvl2, lvl3 from r.are_file where upper(res)=?", A)[0]
     ea = {r[0]: (r[1], r[2], r[3]) for r in q("select upper(resref), ea, cr, hp from cre")}
     hostile = [x for x in act if ea.get(x[1].upper(), (0, 0, 0))[0] > 200 and ea[x[1].upper()][2] < 900]   # HP 900+ - служебные существа, как в forest
-    print("## Враги сейчас [F]: %d" % len(hostile))
-    if hostile: print("| актёр | CRE | CR | HP | x, y |\n|---|---|---|---|---|")
-    for nm, c, x, y in hostile:
-        print("| %s | %s | %d | %d | %d, %d |" % (nm, c.upper(), ea[c.upper()][1], ea[c.upper()][2], x, y))
+    # ступени среднего уровня партии (iwd2r CGameArea::Unmarshal): ниже lvl3 - маска 1 или 2 (с lvl2), с lvl3 - маска 4
+    tiers = [(m, t) for m, t, ok in ((1, "ниже %d" % lvl2, lvl2 > 1 and lvl3 > 1), (2, "%d-%d" % (max(lvl2, 1), lvl3 - 1), lvl3 > max(lvl2, 1)), (4, "от %d" % max(lvl3, 1), True)) if ok]
+    print("## Враги в записях области [F]: %d" % len(hostile))
+    if hostile: print("| актёр | CRE | CR | HP | x, y | при среднем уровне отряда |\n|---|---|---|---|---|---|")
+    for nm, c, x, y, mask in hostile:
+        on = [t for m, t in tiers if mask & m]
+        print("| %s | %s | %d | %d | %d, %d | %s |" % (nm, c.upper(), ea[c.upper()][1], ea[c.upper()][2], x, y, "любой" if len(on) == len(tiers) else ", ".join(on) or "никогда"))
+    if hostile:
+        print("\nПоявляется врагов [I, по коду iwd2r; OverrideAreaDifficulty может изменить ступень]: " + "; ".join("уровень %s - %d" % (t, sum(1 for h in hostile if h[4] & m)) for m, t in tiers))
+        print("Существо из CreateCreature() от уровня отряда не зависит [I].")
 
     nsp = q("select count(*) from r.are_spawn where upper(area)=?", A)[0][0]
     nrest = q("select count(*) from r.are_rest_cre where upper(area)=?", A)[0][0]
