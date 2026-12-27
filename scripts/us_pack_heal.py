@@ -74,6 +74,9 @@ def show(d):
     potions = sorted((r for r in heals if info[r][1] == POTION), key=lambda r: (info[r][0], info[r][2], r))
     others = sorted(r for r in heals if info[r][1] != POTION)
     skill = alchemy(dlg)
+    # Магазин, который никто не открывает StartStore. Сумки (одноимённый предмет) открываются через предмет и не помечаются.
+    opened = {r[0][4:].upper() for r in edge.execute("select distinct dst from edge where role='opens_store'")}
+    mark = lambda s: s if s in opened or s in info else s + "*"
 
     data = {}
     for p in potions:
@@ -105,8 +108,10 @@ def show(d):
         x = data[p]
         boxes = "%d / %d / %d" % x["boxes"][:3] if x["boxes"] and x["boxes"][1] else ""
         alc = str(x["alc"]) if x["alc"] is not None else "только в магазине, который USALCP01 не открывает" if x["alc_closed"] else ""
-        print("| %s | %s | %s | %s | %s | %s |" % (p, short(x["shops"], 12), boxes, alc, short(x["gives"], 6), len(x["npc"]) or ""))
-    print("\nМагазины: " + "; ".join("%s %s" % (s, stores.get(s, "")) for s in sorted({s for p in found for s in data[p]["shops"]})))
+        print("| %s | %s | %s | %s | %s | %s |" % (p, short(map(mark, x["shops"]), 12), boxes, alc, short(x["gives"], 6), len(x["npc"]) or ""))
+    print("\nМагазины: " + "; ".join("%s %s" % (mark(s), stores.get(s, "")) for s in sorted({s for p in found for s in data[p]["shops"]})))
+    if any(mark(s) != s for p in found for s in data[p]["shops"]):
+        print("`*` - в разобранных диалогах и скриптах этот магазин никто не открывает (StartStore); Lua и движок не проверялись [?]. Местом покупки его не считать без проверки.")
     print("Ключ RT в магазине или контейнере: обычная игра и Heart of Fury дают разные предметы [F таблицы; подмена движком в игре не проверена].")
     if lost: print("\nБез найденного источника (%d): %s. Не проверялись выдача из Lua и создание движком [?]" % (len(lost), ", ".join(lost)))
 
