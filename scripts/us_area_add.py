@@ -63,4 +63,14 @@ def show(db, area, cre, xp, mode):
             print("- [F] при смерти растёт переменная `%s`%s. Полный список читающих: var %s" % (dv[0][0], ": читают " + ", ".join(r[0] for r in readers) if readers else "", dv[0][0]))
         sc = q("select slot, script from cre_script where upper(resref)=? and script<>''", C)
         print("- [F] скрипты в CRE: %s; актёр в ARE может назначить свои" % (", ".join("%s=%s" % x for x in sc) or "нет"))
+        if not q("select 1 from r.sqlite_master where name='are_script'"): print("- [?] скрипты актёров не прочитаны: нет are_script (rebuild_all.py --only are)")
+        else:
+            own = q("select slot, upper(script), count(*) from r.are_script where upper(cre)=? and upper(area)=? and src in ('actor','embedded') and script<>'' group by 1, 2 order by 1, 2", C, area.upper())
+            where = "в этой области"
+            if not own:
+                own = q("select slot, upper(script), count(*) from r.are_script where upper(cre)=? and src in ('actor','embedded') and script<>'' group by 1, 2 order by 1, 2", C)
+                where = "в других областях"
+            if own:
+                print("- [F] скрипты, назначенные записями актёров %s: %s" % (where, ", ".join("%s=%s (x%d)" % x for x in own)))
+                print("- [I] существо из CreateCreature() этих скриптов не получит: назначить их в копии CRE или действием ChangeAIScript")
     print("\nНе проверено [?]: диалоги и скрипты других областей, считающие существ; проходимость точки; проверка в игре.")

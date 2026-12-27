@@ -1,0 +1,29 @@
+BACKUP ~weidu_external/backup/us_forest_troll~
+AUTHOR ~US~
+
+LANGUAGE ~Russian~ ~russian~ ~us_forest_troll/russian/setup.tra~
+
+// Adds one more snow troll to AR5015, spawned once by the area script.
+BEGIN @0
+REQUIRE_PREDICATE FILE_EXISTS_IN_GAME ~ar5015.bcs~ @1
+REQUIRE_PREDICATE FILE_EXISTS_IN_GAME ~50trosn.cre~ @1
+
+// Troll AI comes from the actor records of AR5015.ARE, not from the CRE, so the copy needs its own.
+// Offsets (CRE V2.2): 0x27C special2, 0x284 combat, 0x294 movement.
+COPY_EXISTING ~50trosn.cre~ ~override/usftroll.cre~
+  WRITE_ASCIIE 0x27c ~00TRLRG0~ #8
+  WRITE_ASCIIE 0x284 ~00AATGN~ #8
+  WRITE_ASCIIE 0x294 ~00AMVFP~ #8
+
+// Guard: if WeiDU writes the script in a non-IWD2 format, the file shrinks and the component must fail.
+COPY_EXISTING ~ar5015.bcs~ ~override~
+  SET us_old_size = BUFFER_LENGTH
+BUT_ONLY
+
+EXTEND_TOP ~ar5015.bcs~ ~us_forest_troll/baf/ar5015.baf~
+
+COPY_EXISTING ~ar5015.bcs~ ~override~
+  PATCH_IF BUFFER_LENGTH <= us_old_size BEGIN
+    PATCH_FAIL ~AR5015.BCS got smaller: wrong script style, run setup with --script-style IWD2~
+  END
+BUT_ONLY

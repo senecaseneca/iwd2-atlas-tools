@@ -1,0 +1,23 @@
+IF
+  Global("US_AR5015_TROLL","GLOBAL",0)
+  !Global("AR5015_SNOW_TROLLS_CLEAR","GLOBAL",1)
+  !Global("50SUOMA_HELP","GLOBAL",5)
+  !Global("USSUOMA_SKIP","GLOBAL",1)
+THEN
+  RESPONSE #100
+    CreateCreature("USFTROLL","US_TROLL1",[480.512],0)
+    SetGlobal("US_AR5015_TROLL","GLOBAL",1)
+    Continue()
+END
+
+IF
+  Global("US_AR5015_TROLL","GLOBAL",1)
+  Or(2)
+    Global("50SUOMA_HELP","GLOBAL",5)
+    Global("USSUOMA_SKIP","GLOBAL",1)
+THEN
+  RESPONSE #100
+    ActionOverride("US_TROLL1",DestroySelf())
+    SetGlobal("US_AR5015_TROLL","GLOBAL",2)
+    Continue()
+END
