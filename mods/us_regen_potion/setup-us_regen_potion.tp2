@@ -1,0 +1,24 @@
+BACKUP ~weidu_external/backup/us_regen_potion~
+AUTHOR ~US~
+
+LANGUAGE ~Russian~ ~russian~ ~us_regen_potion/russian/setup.tra~
+
+// Adds a weaker troll serum: 3 HP every 105 ticks, 10 times (30 HP). Sold by Oswald (11OSWALD).
+BEGIN @0
+REQUIRE_PREDICATE FILE_EXISTS_IN_GAME ~00potn26.itm~ @1
+REQUIRE_PREDICATE FILE_EXISTS_IN_GAME ~usrege03.spl~ @1
+REQUIRE_PREDICATE FILE_EXISTS_IN_GAME ~11oswald.sto~ @1
+
+COPY_EXISTING ~00potn26.itm~ ~override/usrgpt01.itm~
+  SAY NAME1 @2
+  SAY NAME2 @2
+  SAY UNIDENTIFIED_DESC @3
+  SAY DESC @3
+  WRITE_LONG 0x34 200                                 // price
+  // drinking it again replaces its own effect; the troll serum is left alone
+  LPF ALTER_EFFECT INT_VAR match_opcode = 254 STR_VAR resource = ~usrgpt01~ END
+  // 3 HP per repeat instead of 5
+  LPF ALTER_EFFECT INT_VAR match_opcode = 288 STR_VAR match_resource = ~usrege05~ resource = ~usrege03~ END
+
+COPY_EXISTING ~11oswald.sto~ ~override~
+  ADD_STORE_ITEM ~usrgpt01~ #1 #0 #0 ~IDENTIFIED~ #5
