@@ -3,6 +3,7 @@
 #   py ctx.py --dir C:\Games\IWD2_Atlas_Tools boss AR6050 --cr 22 [--ref 60GUARDI]
 #   py ctx.py --dir ... pack heal                                  # сценарий «лечебное зелье»
 #   py ctx.py --dir ... pack forest [--area ARxxxx --cre RESREF]   # сценарий «монстр в лес»
+#   py ctx.py --dir ... xp [ARxxxx]            # опыт и уровень героя: отряд из шести и соло
 #   py ctx.py --dir ... sql "select ..."       # произвольный запрос
 # Файлы в --dir: atlas_cre.db, atlas_ext.db, atlas_spl.db и разборы atlas_{bif,are,bcs,dlg,2da,ids,lua}.db. atlas.db и atlas_links.db (legacy) не нужны.
 import argparse, os, sqlite3, sys, types, collections
@@ -22,6 +23,7 @@ p = sp.add_parser("versions"); p.add_argument("resref", nargs="+")
 p = sp.add_parser("effect"); p.add_argument("keys", nargs="+"); p.add_argument("--n", type=int, default=100)
 p = sp.add_parser("dangling")
 p = sp.add_parser("golden")  # контрольные вопросы приёмки
+p = sp.add_parser("xp"); p.add_argument("area", nargs="?", default=""); p.add_argument("--party", type=int, default=6)  # опыт и уровень по областям
 p = sp.add_parser("check"); p.add_argument("--save", action="store_true"); p.add_argument("--force", action="store_true"); p.add_argument("--n", type=int, default=40)
 p = sp.add_parser("manifest"); p.add_argument("--part", choices=("all", "summary", "components", "tables"), default="all")
 p = sp.add_parser("get"); p.add_argument("resref")
@@ -54,6 +56,10 @@ if a.cmd == "pack":
         us_pack_heal.show(a.dir)
         sys.exit(0)
     a.cmd = "forest"
+if a.cmd == "xp":
+    import us_xp
+    us_xp.show(a.dir, a.area, a.party)
+    sys.exit(0)
 if a.cmd == "check":
     import us_check
     us_check.show(a.dir, a.save, a.force, a.n)
@@ -118,10 +124,11 @@ if HAS_BCS: db.execute("attach database ? as k", ("file:%s?mode=ro" % _kp.replac
 # актёры областей: свой разбор ARE (r.are_actor), без него -- legacy link_are_actor
 ACT = "r.are_actor" if HAS_ARE else "l.link_are_actor"
 def area_script(A):
-    """Скрипт области: r.are_file.script (схема >=5), иначе e.are.script."""
+    """Скрипт области: r.are_file.script (схема >=5), иначе e.are.script. Пустое поле: движок IWD2 берёт BCS с именем области (iwd2r CGameArea::Unmarshal; GemRB ForceAreaScript) [I]."""
     new = HAS_ARE and any(x[1] == "script" for x in db.execute("pragma r.table_info(are_file)"))
     r = db.execute("select upper(script) from %s=?" % ("r.are_file where res" if new else "e.are where upper(area)"), (A,)).fetchone()
-    return r[0] if r and r[0] and r[0] != "NONE" else ""
+    if r and r[0] and r[0] != "NONE": return r[0]
+    return A.upper() if HAS_BCS and db.execute("select 1 from k.bcs_script where res=?", (A.upper(),)).fetchone() else ""
 db.executescript("""
 create temp view v_effect as
   select 'itm' src, resref, grp, ab, seq, opcode, target, power, p1, p2, timing, duration, resource, dice_thrown, dice_sides from e.itm_effect

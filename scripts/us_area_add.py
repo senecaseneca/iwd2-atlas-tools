@@ -10,9 +10,12 @@ def show(db, area, cre, xp, mode):
     f = q("select layer, script, n_actors from r.are_file where upper(res)=?", A)
     if not f: print("СТОП: области %s нет в atlas_are.db" % A); return
     layer, script, n = f[0]
+    how = ""
+    if not script and q("select 1 from k.bcs_script where res=?", A):   # пустое поле ARE: движок берёт BCS с именем области
+        script, how = A, " (поле в ARE пустое: берётся по имени области [I, код iwd2r и GemRB])"
     sl = q("select layer from k.bcs_script where res=?", (script or "").upper())
     print("# Добавить существо в %s\n" % A)
-    print("[F] %s.ARE: слой %s, актёров %d. Скрипт области `%s`: %s. Кто менял файл: versions %s\n" % (A, layer, n, script, "слой " + sl[0][0] if sl else "не найден [?]", A))
+    print("[F] %s.ARE: слой %s, актёров %d. Скрипт области `%s`%s: %s. Кто менял файл: versions %s\n" % (A, layer, n, script, how, "слой " + sl[0][0] if sl else "не найден [?]", A))
 
     act = q("select name, cre, x, y, diff from r.are_actor where upper(area)=? order by name", A)
     lvl2, lvl3 = q("select lvl2, lvl3 from r.are_file where upper(res)=?", A)[0]

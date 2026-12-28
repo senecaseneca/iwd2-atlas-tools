@@ -65,6 +65,12 @@ create table meta(k text primary key, v text);""")
         for slot, n in zip(("death1", "death2", "death3", "f_dead", "f_kill"), names):
             if real(n): add("cre:" + up(cre), "death_var", "var:GLOBAL:" + up(n), slot, "cre_var", "engine")
 
+    scripts = {up(r[0]) for r in rows("atlas_bcs", "bcs_script", "select res from bcs_script")}
+    for area, s in rows("atlas_are", "are_file", "select res, script from are_file"):
+        if real(s): add("are:" + up(area), "runs", "script:" + up(s), "area", "are_file.script")
+        elif up(area) in scripts:   # пустое поле: движок берёт BCS с именем области (iwd2r CGameArea::Unmarshal, GemRB ForceAreaScript)
+            add("are:" + up(area), "runs", "script:" + up(area), "area", "area name", "engine")
+
     for area, name, cre, dlg in rows("atlas_are", "are_actor", "select area, name, cre, dialog from are_actor"):
         if real(cre): add("are:" + up(area), "places", "cre:" + up(cre), name, "are_actor")
         if real(dlg): add("are:" + up(area), "talks", "dlg:" + up(dlg), name, "are_actor.dialog")

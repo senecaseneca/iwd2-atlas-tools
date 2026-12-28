@@ -4,13 +4,24 @@
 Таблицы: lua_file(file,size,lines,sha1), lua_func(name,file,line,kind) kind: global|local|field|assign;
          lua_hook(file,line,addr,text) -- строки с адресами 0x00400000..0x00BFFFFF (патчи IEex: кандидаты на подмену функций exe);
          lua_token(token) -- все идентификаторы .lua (>=4 знаков, верхний регистр): для статуса переменной lua_or_table;
+         lua_setting(file,key,value) -- переключатели IEex_INI.lua и значения EX_XPCAP.lua (потолок уровня и опыта);
          meta. Парсинг построчный (регулярные выражения), не полный Lua-парсер [I]."""
 import argparse, hashlib, os, re, sqlite3, sys, time
-SCHEMA = "2"
+SCHEMA = "3"
 RE_FUNC = [(re.compile(r'^\s*local\s+function\s+([A-Za-z_][\w]*)\s*\('), 'local'),
            (re.compile(r'^\s*function\s+([A-Za-z_][\w\.:]*)\s*\('), 'global'),
            (re.compile(r'^\s*(?:local\s+)?([A-Za-z_][\w\.]*)\s*=\s*function\s*\('), 'assign')]
 RE_ADDR = re.compile(r'\b0x([0-9A-Fa-f]{6})\b')
+
+
+def settings(fn, text):
+    """(ключ, значение) из файлов настроек IEex; закомментированные строки не читаются."""
+    f = fn.lower()
+    if f == 'ieex_ini.lua':
+        return [(m.group(1).upper(), m.group(2)) for m in re.finditer(r'^\s*\["(EX_\w+)"\]\s*=\s*(true|false)', text, re.M)]
+    if f == 'ex_xpcap.lua':
+        return [(m.group(1).upper(), m.group(2)) for m in re.finditer(r'^\s*(level_cap|xp_cap)\s*=\s*(-?\d+)', text, re.M)]
+    return []
 
 
 def main():
@@ -26,6 +37,7 @@ create table lua_func(name text, file text, line int, kind text);
 create table lua_hook(file text, line int, addr text, text text);
 create index i_lf on lua_func(name); create index i_lh on lua_hook(addr);
 create table lua_token(token text primary key);
+create table lua_setting(file text, key text, value text);
 create table meta(k text primary key, v text);""")
     nf = nfun = nh = 0; t0 = time.time()
     for fn in sorted(os.listdir(od)):
@@ -33,6 +45,8 @@ create table meta(k text primary key, v text);""")
         b = open(os.path.join(od, fn), 'rb').read()
         txt = b.decode('cp1251', 'replace').split('\n')
         db.execute('insert into lua_file values(?,?,?,?)', (fn, len(b), len(txt), hashlib.sha1(b).hexdigest())); nf += 1
+        for k, v in settings(fn, '\n'.join(txt)):
+            db.execute('insert into lua_setting values(?,?,?)', (fn, k, v))
         db.executemany('insert or ignore into lua_token values(?)', ((x.upper(),) for x in re.findall(r'[A-Za-z0-9_]{4,}', '\n'.join(txt))))
         for i, l in enumerate(txt, 1):
             for rx, kind in RE_FUNC:
