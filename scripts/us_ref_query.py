@@ -163,17 +163,18 @@ def summary(db, d, ref):
         print("\n## %s: %d номеров, не работают или пустые %d, скрытых %d" % (title, len(rows), len(dead), len(hid)))
         if dead:
             print("\n| номер | имя | состояние | в скриптах и диалогах [F] |\n|---|---|---|---|")
-            for i, name, st, *_ in dead: print("| %s | %s | %s | %s |" % (fn_label(kind, i), name or "(без имени)", FN_MARK[st][0].lower() + FN_MARK[st][1:], places(us.get((kind, i), {}), 4)))
+            for i, name, st, *_ in dead: print("| %s | %s | %s | %s |" % (fn_label(kind, i), name or "(без имени)", FN_MARK[st], places(us.get((kind, i), {}), 4)))
         if hid:
             print("\nСкрытые (движок обрабатывает, в IDS игры нет):\n\n| номер | имя в коде или IESDP | что делает (по коду) |\n|---|---|---|")
             for i, name, st, hidden, note, hint, iname in hid:
-                names = " / ".join(dict.fromkeys(x for x in (iname, hint) if x)) or "?"
-                print("| %s | %s | %s |" % (fn_label(kind, i), names, note or ""))
+                names = " / ".join(dict.fromkeys(x for x in (iname, hint) if x)) or "(без имени)"
+                print("| %s | %s | %s |" % (fn_label(kind, i), names, note or "—"))
+            if any(not r[4] for r in hid): print("\n«—»: что делает, по коду не разбиралось [?].")
     ie = db.execute("select 'опкод ' || n, name, n from opcode where status='ieex'").fetchall()
     fx = db.execute("select kind, name, id from func where status='ieex' order by kind").fetchall()
     print("\n## Добавляет IEex (без IEex этих номеров нет) [F]")
-    for label, name, n in ie: print("- %s %s: в данных игры %d раз" % (label, name, sum(ue.get(n, {}).values())))
-    for kind, name, i in fx: print("- %s %s %s: в скриптах и диалогах %d раз" % ("триггер" if kind == "trigger" else "действие", fn_label(kind, i), name, sum(us.get((kind, i), {}).values())))
+    for label, name, n in ie: print("- %s %s, использований в данных игры: %d" % (label, name, sum(ue.get(n, {}).values())))
+    for kind, name, i in fx: print("- %s %s %s, использований в скриптах и диалогах: %d" % ("триггер" if kind == "trigger" else "действие", fn_label(kind, i), name, sum(us.get((kind, i), {}).values())))
     print("\nПодробнее: ctx.py ref <номер | 0x... | часть имени>, например ref op:98, ref 0x407F, ref PartyRested.")
 
 
@@ -181,7 +182,7 @@ def search(db, q):
     """Кандидаты по имени/подсказке/примечанию: [('op'|'trigger'|'action', номер, имя)]"""
     like = "%" + q.lower().replace("%", "").replace("_", r"\_") + "%"
     res = [("op", n, name) for n, name in db.execute(r"select n, name from opcode where lower(name) like ? escape '\' order by n", (like,))]
-    res += [(k, i, name or iname or hint) for k, i, name, iname, hint in db.execute(
+    res += [(k, i, name or iname or hint or "(без имени)") for k, i, name, iname, hint in db.execute(
         r"select kind, id, name, iesdp_name, hint from func where lower(name || ' ' || ids_names || ' ' || iesdp_name || ' ' || hint || ' ' || note) like ? escape '\' order by kind, id", (like,))]
     exact = [r for r in res if (r[2] or "").lower() == q.lower()]
     return exact or res
