@@ -56,3 +56,9 @@ py scripts\us_schema.py out.txt
     py repo\scripts\ctx.py --dir <папка> --out check.txt check
 Показывает только новое: ссылки на отсутствующие ресурсы, переменные без писателя, ошибки разбора,
 пропавшие связи из `scripts/link_tests.tsv`, компоненты WeiDU и изменённые ресурсы (нужна atlas_inv.db).
+
+## Справочник эффектов, триггеров, действий (atlas_ref.db)
+`rebuild_all.py --only ref,manifest`; `ctx.py --dir <папка> ref [op:98 | 0x407F | имя]`. Отчёты `get`, `effect`, `script`, `refs`, `boss`, `pack heal` берут из него названия и пометки «не работает» / «скрытое».
+
+- Что работает: `scripts/engine_facts.tsv`, факты из кода движка (`thierbig/iwd2r`) и список того, что добавляет IEex. Пересобрать: `py scripts\us_engine_facts.py --iwd2r <клон iwd2r>`.
+- Названия и описания: ваша копия IESDP в `<папка>\iesdp`. Права на IESDP защищены, поэтому его текста в репозитории нет.

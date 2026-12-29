@@ -4,6 +4,7 @@
 #   py ctx.py --dir ... pack heal                                  # сценарий «лечебное зелье»
 #   py ctx.py --dir ... pack forest [--area ARxxxx --cre RESREF]   # сценарий «монстр в лес»
 #   py ctx.py --dir ... xp [ARxxxx]            # опыт и уровень героя: отряд из шести и соло
+#   py ctx.py --dir ... ref [номер|0x..|имя]   # эффекты, триггеры, действия: названия, «не работает», скрытые
 #   py ctx.py --dir ... sql "select ..."       # произвольный запрос
 # Файлы в --dir: atlas_cre.db, atlas_ext.db, atlas_spl.db и разборы atlas_{bif,are,bcs,dlg,2da,ids,lua}.db. atlas.db и atlas_links.db (legacy) не нужны.
 import argparse, os, sqlite3, sys, types, collections
@@ -21,6 +22,7 @@ p = sp.add_parser("gaps"); p.add_argument("resref", nargs="+")
 p = sp.add_parser("engine"); p.add_argument("query"); p.add_argument("--n", type=int, default=15)
 p = sp.add_parser("versions"); p.add_argument("resref", nargs="+")
 p = sp.add_parser("effect"); p.add_argument("keys", nargs="+"); p.add_argument("--n", type=int, default=100)
+p = sp.add_parser("ref"); p.add_argument("keys", nargs="*"); p.add_argument("--n", type=int, default=1500)  # справочник: эффекты, триггеры, действия
 p = sp.add_parser("dangling")
 p = sp.add_parser("golden")  # контрольные вопросы приёмки
 p = sp.add_parser("xp"); p.add_argument("area", nargs="?", default=""); p.add_argument("--party", type=int, default=6)  # опыт и уровень по областям
@@ -83,6 +85,10 @@ if a.cmd == "versions":  # только atlas_inv.db
 if a.cmd == "effect":
     import us_effect_query
     us_effect_query.show(a.dir, a.keys, a.n)
+    sys.exit(0)
+if a.cmd == "ref":  # atlas_ref.db; счётчики использования берутся из остальных баз
+    import us_ref_query
+    us_ref_query.show(a.dir, a.keys, a.n)
     sys.exit(0)
 if a.cmd == "engine":  # только atlas_engine.db
     import us_engine_query
@@ -184,6 +190,8 @@ def script_spawns(A):
 
 if a.cmd == "uses": a.cmd = "refs"  # uses = refs (одно и то же: кто ссылается на ресурс)
 if a.cmd in ("var", "impact"): B.var_views(db, a.dir)
+import us_ref_query
+ref = us_ref_query.Ref(a.dir)  # названия эффектов и пометки «не работает» / «скрытое»; без atlas_ref.db отчёты как раньше
 if a.cmd in ("get", "similar"):
     R = a.resref.upper()
     kinds = [r[0] for r in db.execute("select distinct ext from e.res where upper(resref)=?", (R,))]
@@ -196,7 +204,7 @@ if a.cmd in ("get", "similar"):
     def fx_lines(rows):
         for op, p1, res in rows:
             note = B.LUA_NOTE.get(res, "") if op == 500 else ""
-            yield f"op{op} p1={p1}" + (f" >{res}" if res else "") + (f" — {note}" if note else "")
+            yield f"op{op}{ref.tag(op)} p1={p1}" + (f" >{res}" if res else "") + (f" — {note}" if note else "")
     if a.cmd == "get":
         print(f"# {R}: тип(ы) {', '.join(types)} [F]; файлы в реестре: " + "; ".join(f"{r[0]} [{r[1]}]" for r in db.execute("select ext, layer from e.res where upper(resref)=?", (R,))) + "\n")
         if "CRE" in types:
@@ -382,12 +390,12 @@ elif a.cmd == "dangling":
 elif a.cmd == "refs":
     R = a.resref.upper()
     print(f"# Где встречается {R}\n\nМетки: [F] файл (override); счётчики полные, без LIMIT. «Нет строк» = нет в этих таблицах, не «нет в игре» (правило 5).\n")
-    def tbl(title, hdr, sql, params=(R,), lim=40):
+    def tbl(title, hdr, sql, params=(R,), lim=40, show=None):
         rows = db.execute(sql, params).fetchall()
         print(f"## {title}: {len(rows)}")
         if rows:
             print("| " + " | ".join(hdr) + " |\n|" + "---|" * len(hdr))
-            for r in rows[:lim]: print("| " + " | ".join("" if x is None else str(x) for x in r) + " |")
+            for r in rows[:lim]: print("| " + " | ".join("" if x is None else str(x) for x in (show(r) if show else r)) + " |")
             if len(rows) > lim: print(f"… ещё {len(rows)-lim} (полный список: ctx.py sql)")
         print()
     tbl("Сам ресурс (реестр)", ["ext", "слой", "путь"], "select ext, layer, path from e.res where upper(resref)=?")
@@ -404,7 +412,7 @@ elif a.cmd == "refs":
             if no_boxes: print("- [?] контейнеры не прочитаны (нет are_item)")
             print()
     tbl("Заклинание/умение: у каких существ", ["CRE", "имя", "вид"], "select s.resref, n.name, s.kind from cre_spell s left join e.cre_name n on upper(n.resref)=s.resref where upper(s.spell)=? order by 1")
-    tbl("Ресурс как цель эффекта (опкод 500/402/146/147…)", ["источник", "ресурс-источник", "опкод", "p1"], "select src, resref, opcode, p1 from v_effect where upper(resource)=? order by 1,2")
+    tbl("Ресурс как цель эффекта (опкод 500/402/146/147…)", ["источник", "ресурс-источник", "опкод", "p1"], "select src, resref, opcode, p1 from v_effect where upper(resource)=? order by 1,2", show=lambda r: (r[0], r[1], f"{r[2]}{ref.tag(r[2])}", r[3]))
     tbl("Существо: где стоит в областях", ["область", "актёр", "EA"], "select area, actor, ea from v_actor where cre=? order by 1")
     if db.execute("select 1 from v_enc where cre=?", (R,)).fetchone(): enc_rows("cre", R)
     if not HAS_DLG: tbl("Диалоги: эффекты/действия со ссылкой", ["диалог", "состояние", "вид", "arg1", "arg2"], "select dlg, state, kind, arg1, arg2 from l.link_dlg_effect where upper(arg1)=? or upper(arg2)=? or upper(arg3)=?", (R, R, R))
@@ -460,7 +468,7 @@ elif a.cmd == "script":
     if not HAS_BCS: sys.exit("СТОП: нет atlas_bcs.db (py scripts\\rebuild_all.py ... --only bcs)")
     sc = db.execute("select layer, has_bif, bif, size, n_blocks, n_cond, n_act, err from k.bcs_script where res=?", (R,)).fetchone()
     if not sc: sys.exit(f"{R}: в atlas_bcs.db нет (override+BIF) [?]")
-    print(f"# Скрипт {R}: слой {sc[0]}" + (" (перекрывает BIF)" if sc[0] == "override" and sc[1] else "") + f" {sc[2]}; {sc[3]} байт; блоков {sc[4]}, условий {sc[5]}, действий {sc[6]}" + (f"; ОШИБКА РАЗБОРА: {sc[7]}" if sc[7] else "") + "\n\nТекст — вид BAF по структуре BCS [F]; имена функций из IDS [F]; аргументы в порядке сигнатуры IDS [I]; идентификаторы объектов расшифрованы по OBJECT.IDS, фильтры объекта (F…) — сырые числа [?]. Не официальная декомпиляция.\n```")
+    print(f"# Скрипт {R}: слой {sc[0]}" + (" (перекрывает BIF)" if sc[0] == "override" and sc[1] else "") + f" {sc[2]}; {sc[3]} байт; блоков {sc[4]}, условий {sc[5]}, действий {sc[6]}" + (f"; ОШИБКА РАЗБОРА: {sc[7]}" if sc[7] else "") + "\n\nТекст — вид BAF по структуре BCS [F]; имена функций из IDS [F]; аргументы в порядке сигнатуры IDS [I]; идентификаторы объектов расшифрованы по OBJECT.IDS, фильтры объекта (F…) — сырые числа [?]. Не официальная декомпиляция." + ("\nПосле // - пометки справочника движка (ctx.py ref), по коду движка, в игре не проверено [F код]." if ref.db else "") + "\n```")
     HAS_SIG = any(r[1] == "sig" for r in db.execute("pragma k.table_info(bcs_cond)"))
     def fmt(fn, sig, objs, ints, x, y, s1, s2):
         """Аргументы в порядке сигнатуры IDS (S/I/O/P); область+имя разбираются как в разборе BCS [I]."""
@@ -476,17 +484,20 @@ elif a.cmd == "script":
             elif t == "P": out.append("[%d.%d]" % (x, y))
         return ", ".join(out)
     cs = collections.defaultdict(list); ac = collections.defaultdict(lambda: collections.defaultdict(list))
-    for r in db.execute("select blk, neg, fn, p1, p2, p3, s1, s2, obj, " + ("sig" if HAS_SIG else "''") + " from k.bcs_cond where res=? order by blk, ord", (R,)): cs[r[0]].append(r)
-    for r in db.execute("select blk, resp, weight, fn, p1, p2, p3, x, y, s1, s2, o0, o1, o2, " + ("sig" if HAS_SIG else "''") + " from k.bcs_act where res=? order by blk, resp, ord", (R,)): ac[r[0]][(r[1], r[2])].append(r)
+    for r in db.execute("select blk, neg, fn, p1, p2, p3, s1, s2, obj, " + ("sig" if HAS_SIG else "''") + ", tid from k.bcs_cond where res=? order by blk, ord", (R,)): cs[r[0]].append(r)
+    for r in db.execute("select blk, resp, weight, fn, p1, p2, p3, x, y, s1, s2, o0, o1, o2, " + ("sig" if HAS_SIG else "''") + ", aid from k.bcs_act where res=? order by blk, resp, ord", (R,)): ac[r[0]][(r[1], r[2])].append(r)
+    def note(kind, i):
+        n = ref.fn_note(kind, i)
+        return "  // " + n if n else ""
     for b in sorted(set(cs) | set(ac)):
         print("IF")
-        for _, neg, fn, p1, p2, p3, s1, s2, obj, sig in cs[b]:
-            print("  %s%s(%s)" % ("!" if neg else "", fn, fmt(fn, sig, [obj], [p1, p2, p3], 0, 0, s1, s2)))
+        for _, neg, fn, p1, p2, p3, s1, s2, obj, sig, tid in cs[b]:
+            print("  %s%s(%s)%s" % ("!" if neg else "", fn, fmt(fn, sig, [obj], [p1, p2, p3], 0, 0, s1, s2), note("trigger", tid)))
         print("THEN")
         for (ri, w), al in sorted(ac[b].items()):
             print("  RESPONSE #%d" % w)
-            for _, _, _, fn, p1, p2, p3, x, y, s1, s2, o0, o1, o2, sig in al:
-                print("    %s%s(%s)" % ("[от %s] " % o0 if o0 else "", fn, fmt(fn, sig, [o1, o2], [p1, p2, p3], x, y, s1, s2)))
+            for _, _, _, fn, p1, p2, p3, x, y, s1, s2, o0, o1, o2, sig, aid in al:
+                print("    %s%s(%s)%s" % ("[от %s] " % o0 if o0 else "", fn, fmt(fn, sig, [o1, o2], [p1, p2, p3], x, y, s1, s2), note("action", aid)))
         print("END")
     print("```")
 elif a.cmd == "lua":

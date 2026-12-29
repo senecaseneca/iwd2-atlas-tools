@@ -29,7 +29,7 @@ def counts(d):
     res = []
     for f in sorted(glob.glob(os.path.join(d, "atlas*.db"))):
         if os.path.basename(f) == "atlas_manifest.db": continue
-        if not re.fullmatch(r"atlas(_(cre|ext|links|spl|bif|bcs|dlg|are|2da|ids|lua|edges|engine|inv))?\.db", os.path.basename(f)):
+        if not re.fullmatch(r"atlas(_(cre|ext|links|spl|bif|bcs|dlg|are|2da|ids|lua|edges|engine|inv|ref))?\.db", os.path.basename(f)):
             res.append((os.path.basename(f), "_backup_file", os.path.getsize(f))); continue  # старые копии не считаем
         c = sqlite3.connect("file:%s?mode=ro" % f.replace("\\", "/"), uri=True)
         for (t,) in c.execute("select name from sqlite_master where type='table' and name not like 'sqlite_%'").fetchall():
@@ -62,7 +62,7 @@ def main():
         if v: kv["sha1:" + f], kv["size:" + f], kv["mtime:" + f] = v[0], str(v[1]), v[2]
     db.executemany("insert into manifest values(?,?)", kv.items())
     comp = components(os.path.join(a.game, "WeiDU.log")); db.executemany("insert into components values(?,?,?)", comp)
-    for f in ("atlas", "atlas_cre", "atlas_ext", "atlas_links", "atlas_spl", "atlas_bif", "atlas_bcs", "atlas_dlg", "atlas_are", "atlas_2da", "atlas_ids", "atlas_lua"):
+    for f in ("atlas", "atlas_cre", "atlas_ext", "atlas_links", "atlas_spl", "atlas_bif", "atlas_bcs", "atlas_dlg", "atlas_are", "atlas_2da", "atlas_ids", "atlas_lua", "atlas_ref"):
         q = os.path.join(a.dir, f + ".db")
         if os.path.isfile(q): db.execute("insert into manifest values(?,?)", ("dbmtime:" + f + ".db", datetime.datetime.fromtimestamp(os.path.getmtime(q)).isoformat(timespec="seconds")))
     cn = counts(a.dir); db.executemany("insert into table_counts values(?,?,?)", cn); db.commit()

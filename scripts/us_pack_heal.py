@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """ctx.py pack heal: зелья, которые лечат, - сколько, где взять, кто забирает и пьёт, как сделать своё. Одной командой из баз."""
 import os, re, sqlite3
-import us_gaps, us_effect_query as FX
+import us_gaps, us_effect_query as FX, us_ref_query
 
 POTION = 9                       # ITM item_type
 INVOKE = (146, 148, 402)         # опкоды, исполняющие заклинание из resource
@@ -46,6 +46,16 @@ def heal_of(rows, spl, seen=()):
             total = " = %d" % (int(sub[0]) * n) if n and len(sub) == 1 and sub[0].isdigit() else ""
             out.append("%s каждые %d тиков%s%s [%s]" % (" и ".join(sub), period, " × %d" % n if n else "", total, res))
     return list(dict.fromkeys(out))
+
+
+def ops_of(rows, spl, seen=()):
+    """Все опкоды набора эффектов с заходом в вызываемые заклинания (как в heal_of)."""
+    out = set()
+    for op, p1, p2, tm, dur, dt, ds, res, st in rows:
+        out.add(op)
+        if (op in INVOKE or (op == 288 and p2 == 224)) and res in spl and res not in seen and len(seen) < 3:
+            out |= ops_of(spl[res], spl, seen + (res,))
+    return out
 
 
 def alchemy(dlg):
@@ -93,12 +103,19 @@ def show(d):
     found = [p for p in potions if data[p]["any"]]
     lost = [p for p in potions if not data[p]["any"]]
 
+    ref = us_ref_query.Ref(d)
     print("# Пакет «лечебные зелья» (собран из баз)\n")
-    print("Метки: [F] поле файла игры, [I] вывод, [V] проверено в игре, [?] неизвестно. «Лечит» определено по опкодам 17, 18, 98, MEHEALIN и по заклинаниям, которые зелье вызывает; другие функции Lua не разбирались [?].\n")
+    print("Метки: [F] поле файла игры, [I] вывод, [V] проверено в игре, [?] неизвестно. «Лечит» определено по опкодам %s, функции MEHEALIN и по заклинаниям, которые зелье вызывает; другие функции Lua не разбирались [?].\n" % ", ".join("%d%s" % (n, ref.tag(n)) for n in (17, 18, 98)))
     print("Зелий с лечением: %d, из них с найденным источником: %d. Прочих предметов с лечением: %d.\n" % (len(potions), len(found), len(others)))
 
     print("## 1. Зелья: сколько лечат [F поля; итог повторов - расчёт I]\n| ITM | название | лечение | цена | ключ RT |\n|---|---|---|---|---|")
     for p in found: print("| %s | %s | %s | %d | %s |" % (p, info[p][0], "; ".join(heals[p]), info[p][2], ", ".join(sorted(data[p]["keys"]))))
+    if ref.db:
+        used = {}
+        for p in found:
+            for op in ops_of(itm[p], spl): used[op] = used.get(op, 0) + 1
+        print("\nИз каких эффектов состоят эти зелья и вызываемые ими заклинания (опкод, в скольких зельях) [F поля; названия и пометки: ctx.py ref]: "
+              + "; ".join("%d%s - %d" % (op, ref.tag(op), n) for op, n in sorted(used.items())) + ".")
 
     print("\n## 2. Где взять [F]")
     for (k,) in edge.execute("select name from source where status='missing' order by 1"):

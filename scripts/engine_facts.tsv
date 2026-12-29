@@ -1,0 +1,900 @@
+# Составлено us_engine_facts.py по thierbig/iwd2r@b3c27f3c2 (декомпиляция ванильного IWD2); IEex - по RedChimera/IWD2EE@60de546.
+# вид	номер	состояние	подробность	примечание	имя_из_комментария_кода
+opcode	0	ok	CGameEffectAC		
+opcode	1	ok	CGameEffectAttackNo		
+opcode	2	ok	CGameEffectAwaken		
+opcode	3	ok	CGameEffectBerserk		
+opcode	4	ok	CGameEffectCalm		
+opcode	5	ok	CGameEffectCharm		
+opcode	6	ok	CGameEffectCHR		
+opcode	7	ok	CGameEffectColorChange		
+opcode	8	ok	CGameEffectColorGlowSolid		
+opcode	9	ok	CGameEffectColorGlowPulse		
+opcode	10	ok	CGameEffectCON		
+opcode	11	ok	CGameEffectCurePoison		
+opcode	12	ok	CGameEffectDamage		
+opcode	13	ok	CGameEffectDeath		
+opcode	14	ok	CGameEffectDefrost		
+opcode	15	ok	CGameEffectDEX		
+opcode	16	ok	CGameEffectHaste		
+opcode	17	ok	CGameEffectHeal		
+opcode	18	ok	CGameEffectHitPoints		
+opcode	19	ok	CGameEffectINT		
+opcode	20	ok	CGameEffectInvisible		
+opcode	21	ok	CGameEffectLore		
+opcode	22	ok	CGameEffectLuck		
+opcode	23	ok	CGameEffectMorale		
+opcode	24	ok	CGameEffectPanic		
+opcode	25	ok	CGameEffectPoison		
+opcode	26	ok	CGameEffectRemoveCurse		
+opcode	27	ok	CGameEffectResistAcid		
+opcode	28	ok	CGameEffectResistCold		
+opcode	29	ok	CGameEffectResistElectricity		
+opcode	30	ok	CGameEffectResistFire		
+opcode	31	ok	CGameEffectResistMagic		
+opcode	32	ok	CGameEffectResurrect		
+opcode	33	ok	CGameEffectSaveVsFortitude		
+opcode	34	ok	CGameEffectSaveVsRelfex		
+opcode	35	ok	CGameEffectSaveVsWill		
+opcode	36	converted	35		
+opcode	37	converted	35		
+opcode	38	ok	CGameEffectSilence		
+opcode	39	ok	CGameEffectSleep		
+opcode	40	ok	CGameEffectSlow		
+opcode	41	ok	CGameEffectSparkle		
+opcode	42	ok	CGameEffectSpellMemorizationMage		
+opcode	43	ok	CGameEffectStoneToFlesh		
+opcode	44	ok	CGameEffectSTR		
+opcode	45	ok	CGameEffectStun		
+opcode	46	ok	CGameEffectUnstun		
+opcode	47	ok	CGameEffectVisible		
+opcode	48	ok	CGameEffectVocalize		
+opcode	49	ok	CGameEffectWIS		
+opcode	50	ok	CGameEffectSingleColorPulseAll		
+opcode	51	ok	CGameEffectColorTintSolid		
+opcode	52	ok	CGameEffectColorLightSolid		
+opcode	53	ok	CGameEffectAnimationChange		
+opcode	54	ok	CGameEffectBaseAttackBonus		
+opcode	55	ok	CGameEffectSlay		
+opcode	56	ok	CGameEffectAlignmentReversal		
+opcode	57	ok	CGameEffectAlignmentChange		
+opcode	58	ok	CGameEffectDispelEffects		
+opcode	59	ok	CGameEffectSkillStealth		
+opcode	60	ok	CGameEffectCastingFailure		
+opcode	61	ok	CGameEffectSkillAlchemy		
+opcode	62	ok	CGameEffectSpellMemoizationCleric		
+opcode	63	ok	CGameEffectInfravision		
+opcode	64	ok	CGameEffectInfravisionOff		
+opcode	65	ok	CGameEffectBlur		
+opcode	66	ok	CGameEffectTranslucent		
+opcode	67	ok	IcewindCGameEffectSummon		
+opcode	68	ok	CGameEffectSkillUnsummon		
+opcode	69	ok	CGameEffectNonDetection		
+opcode	70	ok	CGameEffectEndNonDetection		
+opcode	71	ok	CGameEffectSexChange		
+opcode	72	ok	CGameEffectAIChange		
+opcode	73	ok	CGameEffectDamageMod		
+opcode	74	ok	CGameEffectBlindness		
+opcode	75	ok	CGameEffectCureBlindness		
+opcode	76	ok	CGameEffectFeebleMindedness		
+opcode	77	ok	CGameEffectCureFeebleMindedness		
+opcode	78	ok	CGameEffectDisease		
+opcode	79	ok	CGameEffectCureDisease		
+opcode	80	ok	CGameEffectDeafness		
+opcode	81	ok	CGameEffectCureDeafness		
+opcode	82	ok	CGameEffectSetAIScript		
+opcode	83	ok	CGameEffectImmunityToProjectile		
+opcode	84	unsupported	CGameEffectResistMagicFire		
+opcode	85	unsupported	CGameEffectResistMagicCold		
+opcode	86	ok	CGameEffectResistSlashing		
+opcode	87	ok	CGameEffectResistCrushing		
+opcode	88	ok	CGameEffectResistPiercing		
+opcode	89	ok	CGameEffectResistMissile		
+opcode	90	ok	CGameEffectSkillLockPicking		
+opcode	91	ok	CGameEffectSkillTraps		
+opcode	92	ok	CGameEffectSkillPickPocket		
+opcode	93	ok	CGameEffectFatigue		
+opcode	94	ok	CGameEffectIntoxication		
+opcode	95	ok	CGameEffectSkillTracking		
+opcode	96	ok	CGameEffectLevel		
+opcode	97	ok	CGameEffectSTRExtra		
+opcode	98	ok	CGameEffectRegeneration		
+opcode	99	ok	CGameEffectDurationCasting		
+opcode	100	unsupported	CGameEffectProtectionFromCreature		
+opcode	101	ok	CGameEffectImmunityToEffect		
+opcode	102	ok	CGameEffectImmunityToSpellLevel		
+opcode	103	ok	CGameEffectName		
+opcode	104	ok	CGameEffectXP		
+opcode	105	ok	CGameEffectGold		
+opcode	106	ok	CGameEffectMoralBreak		
+opcode	107	ok	CGameEffectPortrait		
+opcode	108	ok	CGameEffectReputation		
+opcode	109	ok	CGameEffectHoldCreature		
+opcode	110	unsupported	CGameEffectRetreatFrom		
+opcode	111	ok	CGameEffectCreateWeapon		
+opcode	112	ok	CGameEffectDestroyWeapon		
+opcode	113	ok	CGameEffectEquipWeapon		
+opcode	114	ok	CGameEffectDither		
+opcode	115	unsupported	CGameEffectDetectAlignment		
+opcode	116	ok	CGameEffectDispelInvisible		
+opcode	117	ok	CGameEffectShowArea		
+opcode	118	ok	CGameEffectShowCreatures		
+opcode	119	ok	CGameEffectMirrorImage		
+opcode	120	ok	CGameEffectImmuneToWeapon		
+opcode	121	ok	CGameEffectVisualAnimationEffect		
+opcode	122	ok	CGameEffectCreateItem		
+opcode	123	ok	CGameEffectDestroyItem		
+opcode	124	ok	CGameEffectTeleport		
+opcode	125	ok	CGameEffectKnock		
+opcode	126	ok	CGameEffectMovementRate		
+opcode	127	unsupported	CGameEffectSummon		
+opcode	128	ok	CGameEffectConfusion		
+opcode	129	ok	CGameEffectNon_CumulativeAid		
+opcode	130	ok	CGameEffectNon_CumulativeBless		
+opcode	131	ok	CGameEffectNon_CumulativeChant		
+opcode	132	ok	CGameEffectNon_CumulativeDrawUponHolyMight		
+opcode	133	ok	CGameEffectNon_CumulativeLuck		
+opcode	134	ok	CGameEffectPetrification		
+opcode	135	ok	CGameEffectPolymorph		
+opcode	136	ok	CGameEffectForceVisible		
+opcode	137	unsupported	CGameEffectNon_CumulativeChantBad		
+opcode	138	ok	CGameEffectSetSequence		
+opcode	139	ok	CGameEffectDisplayString		
+opcode	140	ok	IcewindCGameEffectCastingGlow		
+opcode	141	ok	CGameEffectVisualSpellHit		
+opcode	142	ok	CGameEffectPortraitIcon		
+opcode	143	ok	CGameEffectReplaceItem		
+opcode	144	ok	CGameEffectDisableButton		
+opcode	145	ok	CGameEffectDisableSpellType		
+opcode	146	ok	CGameEffectCastSpell		
+opcode	147	ok	CGameEffectLearnSpell		
+opcode	148	ok	CGameEffectCastSpellPoint		
+opcode	149	ok	CGameEffectIdentify		
+opcode	150	ok	CGameEffectDetectTraps		
+opcode	151	ok	CGameEffectReplaceSelf		
+opcode	152	ok	CGameEffectPlayMovie		
+opcode	153	ok	CGameEffectSanctuary		
+opcode	154	ok	CGameEffectEntangle		
+opcode	155	unsupported	CGameEffectMinorGlobe		
+opcode	156	unsupported	CGameEffectShieldGlobe		
+opcode	157	ok	CGameEffectWebHold		
+opcode	158	ok	CGameEffectGreasePool		
+opcode	159	ok	CGameEffectMirrorImageRun		
+opcode	160	ok	CGameEffectDispelSanctuary		
+opcode	161	ok	CGameEffectRemovePanic		
+opcode	162	ok	CGameEffectRemoveHold		
+opcode	163	ok	CGameEffectRestoreMovementRate		
+opcode	164	ok	CGameEffectRemoveIntoxication		
+opcode	165	ok	CGameEffectPauseCaster		
+opcode	166	ok	CGameEffectResistanceToMagic		
+opcode	167	ok	CGameEffectMissileTHAC0Bonus		
+opcode	168	ok	CGameEffectDestroySelf		
+opcode	169	ok	CGameEffectImmunityToPortraitIcon		
+opcode	170	ok	CGameEffectDamageVisualEffect		
+opcode	171	ok	CGameEffectAddInnateAbility		
+opcode	172	ok	CGameEffectRemoveInnateAbility		
+opcode	173	ok	CGameEffectResistanceToPoison		
+opcode	174	ok	CGameEffectPlaySound		
+opcode	175	unsupported	CGameEffectHoldCreatureSpell		
+opcode	176	ok	CGameEffectMovementRate		
+opcode	177	ok	CGameEffectApplyEffect		
+opcode	178	ok	CGameEffectSelectiveToHitBonus		
+opcode	179	ok	CGameEffectSelectiveDamageBonus		
+opcode	180	ok	CGameEffectRestrictEquipItem		
+opcode	181	ok	CGameEffectRestrictEquipItemType		
+opcode	182	ok	CGameEffectApplyEffectEquipItem		
+opcode	183	ok	CGameEffectApplyEffectEquipItemType		
+opcode	184	ok	CGameEffectSetDoNoJump		
+opcode	185	unsupported	CGameEffectHoldCreatureSpell		
+opcode	186	ok	CGameEffectJumpToArea		
+opcode	187	ok	CGameEffectSetLocalVariable		
+opcode	188	ok	CGameEffectAuraCleansing		
+opcode	189	ok	CGameEffectMentalSpeed		
+opcode	190	ok	CGameEffectPhysicalSpeed		
+opcode	191	ok	CGameEffectCastingLevelBonus		
+opcode	192	ok	CGameEffectFindFamiliar		
+opcode	193	ok	CGameEffectSeeInvisible		
+opcode	194	unsupported	CGameEffectIgnoreDialogPause		
+opcode	195	ok	CGameEffectHitPointsOnDeath		
+opcode	196	ok	CGameEffectFamiliarBlock		
+opcode	197	ok	CGameEffectBounceProjectile		
+opcode	198	ok	CGameEffectBounceEffect		
+opcode	199	ok	CGameEffectBounceLevel		
+opcode	200	ok	CGameEffectBounceLevelDecrement		
+opcode	201	unsupported	CGameEffectImmunityLevelDecrement		
+opcode	202	ok	CGameEffectBounceSchool		
+opcode	203	ok	CGameEffectBounceSecondaryType		
+opcode	204	unsupported	CGameEffectImmunitySchool		
+opcode	205	unsupported	CGameEffectImmunitySecondaryType		
+opcode	206	ok	CGameEffectImmunitySpell		
+opcode	207	ok	CGameEffectBounceSpell		
+opcode	208	ok	CGameEffectMinHitPoints		
+opcode	209	unsupported	CGameEffectPowerWordKill		
+opcode	210	unsupported	CGameEffectPowerWordStun		
+opcode	211	unsupported	CGameEffectImprisonment		
+opcode	212	unsupported	CGameEffectFreedom		
+opcode	213	unsupported	CGameEffectMaze		
+opcode	214	ok	CGameEffectSecondaryCastList		
+opcode	215	ok	CGameEffectVisualEffect		
+opcode	216	ok	CGameEffectLevelDrain		
+opcode	217	unsupported	CGameEffectPowerWordSleep		
+opcode	218	ok	CGameEffectStoneSkins		
+opcode	219	unsupported	CGameEffectProtectionCircle		
+opcode	220	ok	CGameEffectDispelSchool		
+opcode	221	ok	CGameEffectDispelSecondaryType		
+opcode	222	ok	CGameEffectRandomTeleport		
+opcode	223	unsupported	CGameEffectImmunitySchoolDecrement		
+opcode	224	ok	CGameEffectLevelRestoration		
+opcode	225	unsupported	CGameEffectRevealMagic		
+opcode	226	unsupported	CGameEffectSecondaryTypeDecrement		
+opcode	227	unsupported	CGameEffectBounceSchoolDecrement		
+opcode	228	unsupported	CGameEffectBounceSecondaryTypeDecrement		
+opcode	229	unsupported	CGameEffectDispelSchoolOne		
+opcode	230	unsupported	CGameEffectDispelSecondaryTypeOne		
+opcode	231	unsupported	CGameEffectTimeStop		
+opcode	232	ok	IcewindCGameEffectColorGlowDissipate		
+opcode	233	ok	IcewindCGameEffectVisualSpellHit		
+opcode	234	unsupported	IcewindCGameEffectSnillocsSnowballSwarmDamage		
+opcode	235	ok	IcewindCGameEffectCastingGlow		
+opcode	236	ok	CGameEffectPanic		
+opcode	237	unsupported	IcewindCGameEffectMagicalStoneDamage		
+opcode	238	ok	IcewindCGameEffectSavingThrowChange		
+opcode	239	ok	IcewindCGameEffectSlowPoison		
+opcode	240	unsupported	IcewindCGameEffectSummoningSpell		
+opcode	241	ok	IcewindCGameEffectVampiricTouch		
+opcode	242	unsupported	IcewindCGameEffectCreatureAffectedAnimation		
+opcode	243	unsupported	IcewindCGameEffectAnimateDead		
+opcode	244	ok	IcewindCGameEffectPrayer		
+opcode	245	unsupported	IcewindCGameEffectPrayerBad		
+opcode	246	unsupported	IcewindCGameEffectSummoningSpellMixed		
+opcode	247	ok	IcewindCGameEffectBeltynsBurningBlood		
+opcode	248	unsupported	IcewindCGameEffectShadowMonsters		
+opcode	249	ok	IcewindCGameEffectRecitation		
+opcode	250	unsupported	IcewindCGameEffectRecitationBad		
+opcode	251	unsupported	IcewindCGameEffectLichTouch		
+opcode	252	unsupported	IcewindCGameEffectSolsSearingOrb		
+opcode	253	unsupported	фабрика не создаёт эффект		
+opcode	254	ok	IcewindCGameEffectRemoveEffectOfResource		
+opcode	255	ok	IcewindCGameEffectSalamanderAura		
+opcode	256	ok	IcewindCGameEffectUmberHulkGaze		
+opcode	257	unsupported	фабрика не создаёт эффект		
+opcode	258	ok	IcewindCGameEffectImmunityToResource		
+opcode	259	unsupported	IcewindCGameEffectSummonCreature		
+opcode	260	ok	IcewindCGameEffectAnimationRemove		
+opcode	261	ok	IcewindCGameEffectImmunityToEffectAndResource		
+opcode	262	unsupported	IcewindCGameEffectSummonPomabs		
+opcode	263	ok	IcewindCGameEffectDominate		
+opcode	264	ok	IcewindCGameEffectStaticCharge		
+opcode	265	ok	IcewindCGameEffectCloakOfFear		
+opcode	266	ok	IcewindCGameEffectForceMovementRate		
+opcode	267	ok	IcewindCGameEffectRemoveConfusion		
+opcode	268	ok	IcewindCGameEffectEyeOfMind		
+opcode	269	ok	IcewindCGameEffectEyeOfSword		
+opcode	270	ok	IcewindCGameEffectEyeOfMage		
+opcode	271	ok	IcewindCGameEffectEyeOfVenom		
+opcode	272	ok	IcewindCGameEffectEyeOfSpirit		
+opcode	273	ok	IcewindCGameEffectEyeOfFortitude		
+opcode	274	ok	IcewindCGameEffectEyeOfStone		
+opcode	275	ok	IcewindCGameEffectRemoveSevenEyes		
+opcode	276	ok	IcewindCGameEffectRemoveAllOfType		
+opcode	277	unsupported	IcewindCGameEffectSoulEater		
+opcode	278	ok	IcewindCGameEffectShroudOfFlame		
+opcode	279	ok	IcewindCGameEffectAnimalRage		
+opcode	280	ok	IcewindCGameEffectTurnUndead		
+opcode	281	ok	IcewindCGameEffectVitriolicSphere		
+opcode	282	ok	IcewindCGameEffectSuppressHPDisplay		
+opcode	283	ok	IcewindCGameEffectFloatText		
+opcode	284	ok	IcewindCGameEffectMaceOfDisruption		
+opcode	285	ok	CGameEffectSleep		
+opcode	286	ok	IcewindCGameEffectRangerTracking		
+opcode	287	ok	IcewindCGameEffectImmunityToBackstab		
+opcode	288	ok	IcewindCGameEffectSetSpellState		
+opcode	289	unsupported	IcewindCGameEffectDragonGemCutscene		
+opcode	290	ok	CGameEffectImmunitySpell		
+opcode	291	ok	IcewindCGameEffectRodOfSmiting		
+opcode	292	ok	IcewindCGameEffectMagicalRest		
+opcode	293	ok	IcewindCGameEffectBeholderDispelMagic		
+opcode	294	ok	IcewindCGameEffectHarpyWail		
+opcode	295	ok	IcewindCGameEffectJackalwereGaze		
+opcode	296	ok	IcewindCGameEffectSetGlobal		
+opcode	297	ok	CGameEffectHideInShadows		
+opcode	298	ok	CGameEffectSkillUseMagicDevice		
+opcode	400	ok	IcewindCGameEffectHopelessness		
+opcode	401	ok	IcewindCGameEffectProtectionFromEvil		
+opcode	402	ok	IcewindCGameEffectApplyEffectsList		
+opcode	403	ok	IcewindCGameEffectArmorOfFaith		
+opcode	404	ok	IcewindCGameEffectNausea		
+opcode	405	ok	IcewindCGameEffectEnfeeblement		
+opcode	406	ok	IcewindCGameEffectFireshield		
+opcode	407	ok	IcewindCGameEffectDeathWard		
+opcode	408	ok	IcewindCGameEffectHolyPower		
+opcode	409	ok	IcewindCGameEffectRighteousWrathOfFaithful		
+opcode	410	ok	IcewindCGameEffectSummon		
+opcode	411	ok	IcewindCGameEffectSummon		
+opcode	412	ok	CGameEffectCharm		
+opcode	413	ok	IcewindCGameEffectVisualEffect		
+opcode	414	ok	IcewindCGameEffectOtilukesResilientSphere		
+opcode	415	ok	IcewindCGameEffectBarkskin		
+opcode	416	ok	IcewindCGameEffectBleedingWounds		
+opcode	417	ok	IcewindCGameEffectAreaOfEffect		
+opcode	418	ok	IcewindCGameEffectFreeAction		
+opcode	419	ok	IcewindCGameEffectUnconsciousness		
+opcode	420	ok	CGameEffectDeath		
+opcode	421	ok	IcewindCGameEffectEntropyShield		
+opcode	422	ok	IcewindCGameEffectStormShell		
+opcode	423	ok	IcewindCGameEffectProtectionFromElements		
+opcode	424	ok	CGameEffectHoldCreature		
+opcode	425	ok	CGameEffectCharm		
+opcode	426	ok	IcewindCGameEffectAegis		
+opcode	427	ok	IcewindCGameEffectExecutionersEyes		
+opcode	428	ok	CGameEffectDeath		
+opcode	429	ok	IcewindCGameEffectWhenStruck		
+opcode	430	ok	IcewindCGameEffectProjectile		
+opcode	431	ok	IcewindCGameEffectEnergyDrain		
+opcode	432	ok	IcewindCGameEffectTortoiseShell		
+opcode	433	ok	IcewindCGameEffectBlink		
+opcode	434	ok	IcewindCGameEffectPersistantEffect		
+opcode	435	ok	CGameEffectDayBlindness		
+opcode	436	ok	IcewindCGameEffectDamageReduction		
+opcode	437	ok	CGameEffectDisguise		
+opcode	438	ok	CGameEffectHeroicInspiration		
+opcode	439	ok	CGameEffectPreventAISlowdown		
+opcode	440	ok	CGameEffectBarbarianRage		
+opcode	441	ok	CGameEffectMovementRateWithPortrait		
+opcode	442	ok	CGameEffectFeatCleave		
+opcode	443	ok	IcewindCGameEffectProtectionFromArrows		
+opcode	444	ok	IcewindCGameEffectTensersTransformation		
+opcode	445	ok	CGameEffectSlipperyMind		
+opcode	446	ok	IcewindCGameEffectSmiteEvil		
+opcode	447	ok	IcewindCGameEffectRestoration		
+opcode	448	ok	IcewindCGameEffectAlicornLanceGlow		
+opcode	449	ok	IcewindCGameEffectCallLightning		
+opcode	450	ok	IcewindCGameEffectGlobeOfInvulnerability		
+opcode	451	ok	IcewindCGameEffectLowerResistance		
+opcode	452	ok	IcewindCGameEffectBane		
+opcode	453	ok	IcewindCGameEffectFeatPowerAttack		
+opcode	454	ok	IcewindCGameEffectFeatExpertise		
+opcode	455	ok	IcewindCGameEffectFeatArterialStrike		
+opcode	456	ok	IcewindCGameEffectFeatHamstring		
+opcode	457	ok	IcewindCGameEffectFeatRapidShot		
+trigger	0x0002	status	CGameAIBase::ApplyTriggers, CGameSprite::ApplyTriggers		
+trigger	0x0002	event	CGameEffect::sub_4A3310, CGameEffect::sub_4A3FF0, CGameEffectDamage::OnAddSpecific, CGameSprite::Swing		
+trigger	0x0003	status	CGameAIBase::ApplyTriggers		
+trigger	0x0003	event	CGameSprite::Help		
+trigger	0x0004	event	CGameSprite::JoinParty, CInfGame::ApplyPartyRoster		
+trigger	0x0005	event	CGameSprite::LeaveParty, CInfGame::ApplyPartyRoster		
+trigger	0x0006	status	CGameAIBase::ApplyTriggers		
+trigger	0x0006	event	CGameAIBase::GiveOrder		
+trigger	0x0007	status	CGameAIBase::ApplyTriggers		
+trigger	0x0007	event	CGameSprite::RandomFly		
+trigger	0x0008	event	CGameSprite::CheckModal		
+trigger	0x0009	event	CGameSprite::Attack, CGameSprite::AttackReevaluate, CGameSprite::CheckIfUsedUp, CGameSprite::UseItem, CGameSprite::UseItemPoint		
+trigger	0x0020	status	CGameAIBase::ApplyTriggers, CGameSprite::ApplyTriggers		
+trigger	0x0020	event	CGameEffect::sub_4A3310, CGameEffect::sub_4A3FF0, CGameEffectDamage::OnAddSpecific, CGameSprite::Swing		
+trigger	0x0021	event	CScreenWorld::OnKeyDown		
+trigger	0x0022	event	CGameAIBase::CheckTimers		
+trigger	0x0024	event	CGameAIBase::SendTrigger		
+trigger	0x0025	event	CGameEffectDeath::ApplyEffect, CGameEffectDeath::OnAddSpecific		
+trigger	0x0026	event	CGameSprite::Attack, CGameSprite::Spell		
+trigger	0x002F	status	CGameAIBase::ApplyTriggers		
+trigger	0x002F	event	CGameAIBase::Shout		
+trigger	0x0033	event	CGameSprite::CheckIfVisible		
+trigger	0x0036	event	?		
+trigger	0x004A	status	CGameSprite::ApplyTriggers		
+trigger	0x004A	event	CGameEffectDeath::OnAddSpecific		
+trigger	0x004B	status	CGameSprite::ApplyTriggers		
+trigger	0x004B	event	CGameEffectDeath::OnAddSpecific		
+trigger	0x004C	event	CGameSprite::RemoveTraps, CGameTrigger::DoAIUpdate		
+trigger	0x0052	event	CGameAIBase::OpenDoor, CGameContainer::OpenContainer, CGameDoor::ToggleDoor, CGameSprite::RemoveTraps		
+trigger	0x0053	event	CGameAIBase::CloseDoor, CGameDoor::ToggleDoor		
+trigger	0x0054	event	CGameContainer::AddEffect, CGameDoor::AddEffect, CGameSprite::CheckModal, CGameTrigger::AddEffect		
+trigger	0x0056	event	CGameSprite::RemoveTraps		
+trigger	0x0057	event	CGameAIBase::Lock, CGameAIBase::Unlock, CGameSprite::PickLock, CGameSprite::TryBash		
+trigger	0x005D	event	CGameSprite::PickPockets		
+trigger	0x005F	event	CGameSprite::RemoveTraps		
+trigger	0x0060	event	CGameSprite::PickLock, CGameSprite::TryBash		
+trigger	0x0070	event	CGameSprite::UseContainer, CGameSprite::UseDoor, CGameTrigger::OnActionButton		
+trigger	0x0088	event	CGameEffectDeath::OnAddSpecific	гибель члена отряда: движок сообщает об этом всем членам отряда	
+trigger	0x0093	event	CGameSprite::CompressTime, CInfGame::RestPartyPrivate	событие после отдыха: движок поднимает его каждому члену отряда (в BG2 это PartyRested(); старые источники писали «в IWD2 не работает»)	
+trigger	0x400A	status	CGameAIBase::EvaluateStatusTrigger, CGameSprite::EvaluateStatusTrigger		Alignment
+trigger	0x400B	status	CGameAIBase::EvaluateStatusTrigger		
+trigger	0x400C	status	CGameAIBase::EvaluateStatusTrigger		Class
+trigger	0x400D	status	CGameAIBase::EvaluateStatusTrigger		Exists
+trigger	0x400E	status	CGameAIBase::EvaluateStatusTrigger		General
+trigger	0x400F	status	CGameAIBase::EvaluateStatusTrigger		Global
+trigger	0x4010	status	CGameAIBase::EvaluateStatusTrigger		
+trigger	0x4011	status	CGameAIBase::EvaluateStatusTrigger		
+trigger	0x4012	status	CGameAIBase::EvaluateStatusTrigger		
+trigger	0x4013	status	CGameAIBase::EvaluateStatusTrigger		LOS
+trigger	0x4014	status	CGameAIBase::EvaluateStatusTrigger		
+trigger	0x4015	status	CGameAIBase::EvaluateStatusTrigger		
+trigger	0x4016	status	CGameAIBase::EvaluateStatusTrigger		
+trigger	0x4017	status	CGameAIBase::EvaluateStatusTrigger		Race
+trigger	0x4018	status	CGameAIBase::EvaluateStatusTrigger		Range
+trigger	0x4019	status	CGameAIBase::EvaluateStatusTrigger		
+trigger	0x401A	status	CGameAIBase::EvaluateStatusTrigger		
+trigger	0x401B	status	CGameAIBase::EvaluateStatusTrigger		Reputation
+trigger	0x401C	status	CGameAIBase::EvaluateStatusTrigger		See
+trigger	0x401C	event	CGameAIBase::ProcessPendingTriggers		See
+trigger	0x401D	status	CGameAIBase::EvaluateStatusTrigger		Specifics
+trigger	0x401E	status	CGameAIBase::EvaluateStatusTrigger		
+trigger	0x401F	status	CGameAIBase::EvaluateStatusTrigger		TimeOfDay
+trigger	0x4023	status	CGameAIBase::EvaluateStatusTrigger		True
+trigger	0x4027	status	CGameAIBase::EvaluateStatusTrigger		Delay
+trigger	0x4028	status	CGameAIBase::EvaluateStatusTrigger		
+trigger	0x4029	status	CGameAIBase::EvaluateStatusTrigger		
+trigger	0x402A	status	CGameAIBase::EvaluateStatusTrigger		NumCreature
+trigger	0x402B	status	CGameAIBase::EvaluateStatusTrigger		
+trigger	0x402C	status	CGameAIBase::EvaluateStatusTrigger		HPPercent
+trigger	0x402D	status	CGameAIBase::EvaluateStatusTrigger		HPPERCENTLT
+trigger	0x402E	status	CGameAIBase::EvaluateStatusTrigger		HPPercentGT
+trigger	0x4030	status	CGameAIBase::EvaluateStatusTrigger		
+trigger	0x4031	status	CGameSprite::EvaluateStatusTrigger		
+trigger	0x4032	status	CGameSprite::EvaluateStatusTrigger		
+trigger	0x4034	status	CGameAIBase::EvaluateStatusTrigger		GlobalGT
+trigger	0x4035	status	CGameAIBase::EvaluateStatusTrigger		GlobalLT
+trigger	0x4037	status	CGameAIBase::EvaluateStatusTrigger		
+trigger	0x4038	status	CGameAIBase::EvaluateStatusTrigger		
+trigger	0x4039	status	CGameSprite::EvaluateStatusTrigger		
+trigger	0x403A	status	CGameSprite::EvaluateStatusTrigger		
+trigger	0x403B	status	CGameSprite::EvaluateStatusTrigger		
+trigger	0x403C	status	CGameAIBase::EvaluateStatusTrigger		
+trigger	0x403D	status	CGameAIBase::EvaluateStatusTrigger		
+trigger	0x403E	status	CGameAIBase::EvaluateStatusTrigger		Reaction
+trigger	0x403F	status	CGameAIBase::EvaluateStatusTrigger		GlobalTimerExact
+trigger	0x4040	status	CGameAIBase::EvaluateStatusTrigger		
+trigger	0x4041	status	CGameAIBase::EvaluateStatusTrigger		GlobalTimerNotExpired
+trigger	0x4042	status	CGameAIBase::EvaluateStatusTrigger		
+trigger	0x4043	status	CGameAIBase::EvaluateStatusTrigger		
+trigger	0x4044	status	CGameAIBase::EvaluateStatusTrigger		
+trigger	0x4045	status	CGameAIBase::EvaluateStatusTrigger		
+trigger	0x4046	status	CGameAIBase::EvaluateStatusTrigger		
+trigger	0x4047	status	CGameAIBase::EvaluateStatusTrigger		RandomNum
+trigger	0x4048	status	CGameAIBase::EvaluateStatusTrigger		RandomNumGT
+trigger	0x4049	status	CGameAIBase::EvaluateStatusTrigger		RandomNumLT
+trigger	0x404D	status	CGameAIBase::EvaluateStatusTrigger		Gender
+trigger	0x404E	status	CGameAIBase::EvaluateStatusTrigger		
+trigger	0x404F	status	CGameAIBase::EvaluateStatusTrigger		
+trigger	0x4050	status	CGameAIBase::EvaluateStatusTrigger		
+trigger	0x4051	status	CGameAIBase::EvaluateStatusTrigger		
+trigger	0x4058	status	CGameSprite::EvaluateStatusTrigger		
+trigger	0x4059	status	CGameSprite::EvaluateStatusTrigger		
+trigger	0x405A	status	CGameSprite::EvaluateStatusTrigger		
+trigger	0x405B	status	CGameSprite::EvaluateStatusTrigger		
+trigger	0x4061	status	CGameAIBase::EvaluateStatusTrigger		HasItem
+trigger	0x4062	status	CGameSprite::EvaluateStatusTrigger		
+trigger	0x4063	status	CGameSprite::EvaluateStatusTrigger		
+trigger	0x4064	status	CGameAIBase::EvaluateStatusTrigger		HasWeaponEquiped
+trigger	0x4065	status	CGameAIBase::EvaluateStatusTrigger		Happiness
+trigger	0x4066	status	CGameAIBase::EvaluateStatusTrigger		HappinessGT
+trigger	0x4067	status	CGameAIBase::EvaluateStatusTrigger		HappinessLT
+trigger	0x4068	status	CGameAIBase::EvaluateStatusTrigger		
+trigger	0x4069	status	CGameAIBase::EvaluateStatusTrigger		
+trigger	0x406A	status	CGameAIBase::EvaluateStatusTrigger		
+trigger	0x406B	status	CGameAIBase::EvaluateStatusTrigger		
+trigger	0x406C	status	CGameAIBase::EvaluateStatusTrigger		
+trigger	0x406D	status	CGameSprite::EvaluateStatusTrigger		
+trigger	0x406E	status	CGameSprite::EvaluateStatusTrigger		
+trigger	0x406F	status	CGameSprite::EvaluateStatusTrigger		
+trigger	0x4071	status	CGameAIBase::EvaluateStatusTrigger		
+trigger	0x4072	status	CGameAIBase::EvaluateStatusTrigger		
+trigger	0x4073	status	CGameAIBase::EvaluateStatusTrigger		
+trigger	0x4074	status	CGameAIBase::EvaluateStatusTrigger		Detect
+trigger	0x4075	status	CGameAIBase::EvaluateStatusTrigger		Contains
+trigger	0x4076	status	CGameAIBase::EvaluateStatusTrigger		OpenState
+trigger	0x4077	status	CGameAIBase::EvaluateStatusTrigger		
+trigger	0x4078	status	CGameAIBase::EvaluateStatusTrigger		NumItems
+trigger	0x4079	status	CGameAIBase::EvaluateStatusTrigger		NumItemsLT
+trigger	0x407A	status	CGameAIBase::EvaluateStatusTrigger		NumItemsParty
+trigger	0x407B	status	CGameAIBase::EvaluateStatusTrigger		NumItemsPartyGT
+trigger	0x407C	status	CGameAIBase::EvaluateStatusTrigger		NumItemsPartyLT
+trigger	0x407D	status	CGameAIBase::EvaluateStatusTrigger		IsOverMe
+trigger	0x407E	status	CGameAIBase::EvaluateStatusTrigger	строка против имени текущей области: TRUE, когда имена НЕ совпадают	
+trigger	0x407F	status	CGameAIBase::EvaluateStatusTrigger	есть ли предмет (ResRef) у объекта: все личные слоты, без мешков; «только надетое» не проверяется	
+trigger	0x4080	status	CGameAIBase::EvaluateStatusTrigger	NumCreature минус размер отряда: равно	
+trigger	0x4081	status	CGameAIBase::EvaluateStatusTrigger	NumCreature минус размер отряда: меньше	
+trigger	0x4082	status	CGameAIBase::EvaluateStatusTrigger	NumCreature минус размер отряда: больше	
+trigger	0x4083	status	CGameAIBase::EvaluateStatusTrigger	таймер боевой музыки области равен числу (150 при запуске, убывает); это не число боёв	
+trigger	0x4084	status	CGameAIBase::EvaluateStatusTrigger	таймер боевой музыки области меньше числа; это не число боёв	
+trigger	0x4085	status	CGameAIBase::EvaluateStatusTrigger	таймер боевой музыки области больше числа; это не число боёв	
+trigger	0x4086	status	CGameAIBase::EvaluateStatusTrigger	флаги типа области AND число	
+trigger	0x4089	compare	CAICondition::Hold	Or(): разбирает вычислитель условий, а не триггер	
+trigger	0x4090	status	CGameAIBase::EvaluateStatusTrigger	объект - член отряда в слоте портрета N и жив	
+trigger	0x4092	status	CGameAIBase::EvaluateStatusTrigger	угол между объектом и целью string1; из-за ошибки в формуле конус всего около 3 градусов	
+trigger	0x4094	status	CGameAIBase::EvaluateStatusTrigger		
+trigger	0x4095	status	CGameAIBase::EvaluateStatusTrigger		
+trigger	0x4096	status	CGameAIBase::EvaluateStatusTrigger		
+trigger	0x4097	status	CGameAIBase::EvaluateStatusTrigger, CGameSprite::EvaluateStatusTrigger		TimerActive
+trigger	0x4098	status	CGameSprite::EvaluateStatusTrigger		
+trigger	0x4099	status	CGameSprite::EvaluateStatusTrigger		
+trigger	0x40A0	status	CGameSprite::EvaluateStatusTrigger		
+trigger	0x40A1	status	CGameSprite::EvaluateStatusTrigger		
+trigger	0x40A2	status	CGameSprite::EvaluateStatusTrigger		
+trigger	0x40A3	status	CGameSprite::EvaluateStatusTrigger		
+trigger	0x40A4	status	CGameSprite::EvaluateStatusTrigger		
+trigger	0x40A5	status	CGameAIBase::EvaluateStatusTrigger		BitGlobal
+trigger	0x40A6	status	CGameAIBase::EvaluateStatusTrigger		GlobalBitGlobal
+trigger	0x40A7	status	CGameAIBase::EvaluateStatusTrigger		
+trigger	0x40A8	status	CGameAIBase::EvaluateStatusTrigger		HelpEx
+trigger	0x40A9	status	CGameAIBase::EvaluateStatusTrigger		NearLocation
+trigger	0x40AA	status	CGameAIBase::EvaluateStatusTrigger		CheckPartyLevel
+trigger	0x40AB	status	CGameAIBase::EvaluateStatusTrigger		Difficulty
+trigger	0x40AC	status	CGameAIBase::EvaluateStatusTrigger	та же ветка, что CheckSpellState (0x40AD)	
+trigger	0x40AD	status	CGameAIBase::EvaluateStatusTrigger		CheckSpellState
+trigger	0x40AE	status	CGameAIBase::EvaluateStatusTrigger		IsHeartOfFuryModeOn
+trigger	0x40AF	status	CGameAIBase::EvaluateStatusTrigger		Sequence
+trigger	0x40B0	status	CGameAIBase::EvaluateStatusTrigger		OnIsland
+trigger	0x40B1	status	CGameSprite::EvaluateStatusTrigger		
+trigger	0x40B2	status	CGameAIBase::EvaluateStatusTrigger		
+trigger	0x40B3	status	CGameAIBase::EvaluateStatusTrigger		SummoningLimitGT
+trigger	0x40B4	status	CGameAIBase::EvaluateStatusTrigger		
+trigger	0x40B5	status	CGameAIBase::EvaluateStatusTrigger		TotalItemCnt
+trigger	0x40B6	status	CGameAIBase::EvaluateStatusTrigger		TotalItemCntGT
+trigger	0x40B7	status	CGameAIBase::EvaluateStatusTrigger		TotalItemCntLT
+trigger	0x40B8	status	CGameAIBase::EvaluateStatusTrigger		PartyLevelVS
+trigger	0x40B9	status	CGameAIBase::EvaluateStatusTrigger		PartyLevelVSGT
+trigger	0x40C0	status	CGameAIBase::EvaluateStatusTrigger		PartyLevelVSLT
+trigger	0x40C1	status	CGameAIBase::EvaluateStatusTrigger		TotalItemCntExclude
+trigger	0x40C2	status	CGameAIBase::EvaluateStatusTrigger		TotalItemCntExcludeGT
+trigger	0x40C3	status	CGameAIBase::EvaluateStatusTrigger		TotalItemCntExcludeLT
+trigger	0x40C4	status	CGameAIBase::EvaluateStatusTrigger		CheckPartyAverageLevel
+trigger	0x40C5	status	CGameAIBase::EvaluateStatusTrigger		ItemIsIdentified
+trigger	0x40C6	status	CGameAIBase::EvaluateStatusTrigger		NearbyDialog
+trigger	0x40C7	status	CGameAIBase::EvaluateStatusTrigger		CheckAreaDiffLevel
+trigger	0x40C8	status	CGameAIBase::EvaluateStatusTrigger		
+trigger	0x40C9	status	CGameAIBase::EvaluateStatusTrigger		
+trigger	0x40CA	status	CGameAIBase::EvaluateStatusTrigger		
+trigger	0x40CB	status	CGameAIBase::EvaluateStatusTrigger		
+trigger	0x40CC	status	CGameAIBase::EvaluateStatusTrigger		
+trigger	0x40CD	status	CGameAIBase::EvaluateStatusTrigger		
+trigger	0x40CE	status	CGameAIBase::EvaluateStatusTrigger		
+trigger	0x40CF	status	CGameAIBase::EvaluateStatusTrigger		CurrentAreaIs
+trigger	0x40D0	status	CGameAIBase::EvaluateStatusTrigger		IsScriptName
+trigger	0x40D1	status	CGameAIBase::EvaluateStatusTrigger		EntirePartyOnMap
+trigger	0x40D2	status	CGameAIBase::EvaluateStatusTrigger		AreaRestDisabled
+trigger	0x40D3	status	CGameAIBase::EvaluateStatusTrigger		AnyPCOnMap
+trigger	0x40D4	status	CGameAIBase::EvaluateStatusTrigger		CheckDoorFlags
+trigger	0x40D5	status	CGameAIBase::EvaluateStatusTrigger		IsCreatureHiddenInShadows
+trigger	0x40D6	status	CGameAIBase::EvaluateStatusTrigger		ChargeCount
+trigger	0x40D7	status	CGameAIBase::EvaluateStatusTrigger		
+trigger	0x40D8	status	CGameAIBase::EvaluateStatusTrigger		IsRotation
+trigger	0x40D9	status	CGameAIBase::EvaluateStatusTrigger		IsFacingSavedRotation
+trigger	0x40DA	status	CGameAIBase::EvaluateStatusTrigger		Frame
+trigger	0x40DB	status	CGameAIBase::EvaluateStatusTrigger		
+trigger	0x40DC	status	CGameAIBase::EvaluateStatusTrigger		
+trigger	0x40DD	status	CGameAIBase::EvaluateStatusTrigger		
+trigger	0x40DE	status	CGameAIBase::EvaluateStatusTrigger		FallenPaladin
+trigger	0x40DF	status	CGameAIBase::EvaluateStatusTrigger		IsAnimationID
+trigger	0x40E0	status	CGameSprite::EvaluateStatusTrigger		
+trigger	0x40E1	status	CGameAIBase::EvaluateStatusTrigger		
+trigger	0x40E2	status	CGameSprite::EvaluateStatusTrigger		
+trigger	0x40E3	status	CGameAIBase::EvaluateStatusTrigger		GlobalTimerStarted
+trigger	0x40E4	status	CGameAIBase::EvaluateStatusTrigger		IsTeamBitOn
+trigger	0x40E5	status	CGameAIBase::EvaluateStatusTrigger		IsPlayerNumber
+trigger	0x40E6	status	CGameAIBase::EvaluateStatusTrigger		
+trigger	0x40E7	status	CGameAIBase::EvaluateStatusTrigger		
+trigger	0x40E8	status	CGameAIBase::EvaluateStatusTrigger		
+trigger	0x40E9	status	CGameAIBase::EvaluateStatusTrigger		
+trigger	0x40EA	status	CGameAIBase::EvaluateStatusTrigger		
+trigger	0x40EB	status	CGameAIBase::EvaluateStatusTrigger		
+trigger	0x40EC	status	CGameAIBase::EvaluateStatusTrigger		IsCreatureAreaFlag
+trigger	0x40ED	status	CGameAIBase::EvaluateStatusTrigger		InTrap
+trigger	0x40EE	status	CGameAIBase::EvaluateStatusTrigger		IsExtendedNight
+trigger	0x40EF	status	CGameAIBase::EvaluateStatusTrigger		InCutsceneMode
+trigger	0x40F0	status	CGameAIBase::EvaluateStatusTrigger		HasItemInSlot
+trigger	0x40F1	status	CGameSprite::EvaluateStatusTrigger		
+trigger	0x40F2	status	CGameSprite::EvaluateStatusTrigger		
+trigger	0x40F3	status	CGameSprite::EvaluateStatusTrigger		
+trigger	0x40F4	status	CGameAIBase::EvaluateStatusTrigger		
+trigger	0x40F5	status	CGameAIBase::EvaluateStatusTrigger		IsPathCriticalObject
+trigger	0x40F6	status	CGameAIBase::EvaluateStatusTrigger		AnyPCSeesEnemy
+trigger	0x40F7	status	CGameAIBase::EvaluateStatusTrigger		PCInStore
+trigger	0x40F8	status	CGameSprite::EvaluateStatusTrigger		
+action	0	handled	CGameAIBase::ExecuteAction, CGameSprite::ExecuteAction		NoAction
+action	1	meta	CGameAIBase::ExecuteAction (пусто), CGameSprite::ExecuteAction (пусто)	сам не выполняется: компилятор переносит исполнителя в действие (в BCS номера 1 нет)	
+action	3	handled	CGameSprite::ExecuteAction		
+action	5	handled	CGameSprite::ExecuteAction		BackStab
+action	6	assert	CGameSprite::ExecuteAction (assert)		
+action	7	handled	CGameAIBase::ExecuteAction		
+action	8	handled	CGameSprite::ExecuteAction		Dialogue
+action	9	handled	CGameSprite::ExecuteAction		DropItem
+action	10	handled	CGameSprite::ExecuteAction		Enemy
+action	11	handled	CGameSprite::ExecuteAction		EquipItem
+action	12	assert	CGameSprite::ExecuteAction (assert)		
+action	13	handled	CGameSprite::ExecuteAction		FindTraps
+action	14	stub	CGameSprite::ExecuteAction (пусто)		GetItem
+action	15	handled	CGameSprite::ExecuteAction		GiveItem
+action	16	handled	CGameAIBase::ExecuteAction		GiveOrder
+action	17	handled	CGameSprite::ExecuteAction		Help
+action	18	handled	CGameSprite::ExecuteAction		Hide
+action	19	handled	CGameSprite::ExecuteAction		JoinParty
+action	20	stub	CGameSprite::ExecuteAction (пусто)		LayHands
+action	21	handled	CGameSprite::ExecuteAction		LeaveParty
+action	22	handled	CGameSprite::ExecuteAction		MoveToObject
+action	23	handled	CGameSprite::ExecuteAction		
+action	24	handled	CGameSprite::ExecuteAction		Panic
+action	25	handled	CGameSprite::ExecuteAction		PickPockets
+action	26	handled	CGameAIBase::ExecuteAction		PlaySound
+action	27	handled	CGameSprite::ExecuteAction		ProtectPoint
+action	28	handled	CGameSprite::ExecuteAction		RemoveTraps
+action	29	handled	CGameSprite::ExecuteAction		
+action	30	handled	CGameAIBase::ExecuteAction		
+action	31	handled	CGameSprite::ExecuteAction		
+action	33	handled	CGameSprite::ExecuteAction		Turn
+action	34	handled	CGameSprite::ExecuteAction		UseItem
+action	36	meta	CGameAIBase::ExecuteAction (пусто), CGameSprite::ExecuteAction (пусто)	управляет разбором блоков (Continue), действия не выполняет	
+action	38	handled	CGameSprite::ExecuteAction		Swing
+action	39	handled	CGameSprite::ExecuteAction		Recoil
+action	40	handled	CGameSprite::ExecuteAction		PlayDead
+action	47	handled	CGameSprite::ExecuteAction		Formation
+action	48	handled	CGameSprite::ExecuteAction		JumpToPoint
+action	49	handled	CGameAIBase::ExecuteAction		
+action	50	handled	CGameAIBase::ExecuteAction		MoveViewObject
+action	51	handled	CGameAIBase::ExecuteAction		
+action	52	handled	CGameAIBase::ExecuteAction		
+action	53	handled	CGameAIBase::ExecuteAction		
+action	54	handled	CGameAIBase::ExecuteAction		
+action	55	handled	CGameAIBase::ExecuteAction		
+action	56	handled	CGameAIBase::ExecuteAction		
+action	57	handled	CGameAIBase::ExecuteAction		
+action	58	handled	CGameAIBase::ExecuteAction		
+action	59	handled	CGameAIBase::ExecuteAction		
+action	60	handled	CGameAIBase::ExecuteAction		ChangeAIScript
+action	61	handled	CGameAIBase::ExecuteAction		StartTimer
+action	62	handled	CGameAIBase::ExecuteAction		SendTrigger
+action	63	handled	CGameAIBase::ExecuteAction		
+action	64	handled	CGameAIBase::ExecuteAction		UndoExplore
+action	65	handled	CGameAIBase::ExecuteAction		Explore
+action	66	handled	CGameAIBase::ExecuteAction		DayNight
+action	67	handled	CGameAIBase::ExecuteAction		Weather
+action	68	handled	CGameAIBase::ExecuteAction		CallLightning
+action	69	handled	CGameSprite::ExecuteAction		
+action	82	handled	CGameAIBase::ExecuteAction		CreateItem
+action	83	handled	CGameAIBase::ExecuteAction		SmallWait
+action	84	handled	CGameSprite::ExecuteAction		
+action	85	handled	CGameSprite::ExecuteAction		
+action	86	handled	CGameSprite::ExecuteAction		SetInterrupt
+action	87	handled	CGameSprite::ExecuteAction		ProtectObject
+action	88	handled	CGameSprite::ExecuteAction		Leader
+action	89	handled	CGameSprite::ExecuteAction		Follow
+action	90	handled	CGameSprite::ExecuteAction		
+action	91	handled	CGameSprite::ExecuteAction		LeaveArea
+action	92	handled	CGameSprite::ExecuteAction		SelectWeaponAbility
+action	93	handled	CGameSprite::ExecuteAction		LeaveAreaName
+action	94	handled	CGameSprite::ExecuteAction		GroupAttack
+action	95	handled	CGameSprite::ExecuteAction		
+action	96	handled	CGameSprite::ExecuteAction		Rest
+action	97	handled	CGameSprite::ExecuteAction		UseItemPoint
+action	98	handled	CGameSprite::ExecuteAction		
+action	99	handled	CGameSprite::ExecuteAction		
+action	100	handled	CGameSprite::ExecuteAction		RandomFly
+action	101	handled	CGameSprite::ExecuteAction		SetTargetFly
+action	102	handled	CGameSprite::ExecuteAction		
+action	103	handled	CGameSprite::ExecuteAction		
+action	104	handled	CGameSprite::ExecuteAction		
+action	105	handled	CGameSprite::ExecuteAction		AttackOneRound
+action	106	handled	CGameAIBase::ExecuteAction		
+action	107	handled	CGameSprite::ExecuteAction		MoveToOffset
+action	108	handled	CGameSprite::ExecuteAction		
+action	109	handled	CGameAIBase::ExecuteAction		IncrementGlobal
+action	110	handled	CGameSprite::ExecuteAction		LeaveAreaLUA
+action	111	handled	CGameSprite::ExecuteAction		DestroySelf
+action	112	handled	CGameSprite::ExecuteAction		UseContainer
+action	113	handled	CGameAIBase::ExecuteAction		
+action	114	handled	CGameAIBase::ExecuteAction		ForceSpellPoint
+action	115	handled	CGameAIBase::ExecuteAction		
+action	116	handled	CGameAIBase::ExecuteAction		
+action	117	handled	CGameAIBase::ExecuteAction		
+action	118	handled	CGameAIBase::ExecuteAction		
+action	119	handled	CGameSprite::ExecuteAction		DropInventory
+action	120	handled	CGameAIBase::ExecuteAction		
+action	121	handled	CGameAIBase::ExecuteAction		StartCutSceneMode
+action	122	handled	CGameAIBase::ExecuteAction		EndCutSceneMode
+action	123	handled	CGameAIBase::ExecuteAction		
+action	124	handled	CGameSprite::ExecuteAction		Berserk
+action	125	handled	CGameAIBase::ExecuteAction		Deactivate
+action	126	handled	CGameAIBase::ExecuteAction		Activate
+action	127	meta	CGameSprite::ExecuteAction (пусто)	назначает исполнителя действий катсцены; собственная ветка пуста	CutSceneId
+action	128	handled	CGameSprite::ExecuteAction		AnkhegEmerge
+action	129	handled	CGameSprite::ExecuteAction		AnkhegHide
+action	130	handled	CGameSprite::ExecuteAction		
+action	131	handled	CGameAIBase::ExecuteAction		Kill
+action	132	handled	CGameAIBase::ExecuteAction		VerbalConstant
+action	133	handled	CGameAIBase::ExecuteAction		ClearActions
+action	134	handled	CGameSprite::ExecuteAction		AttackReevaluate
+action	135	handled	CGameSprite::ExecuteAction		LockScroll
+action	136	handled	CGameAIBase::ExecuteAction		UnlockScroll
+action	137	handled	CGameSprite::ExecuteAction		
+action	138	handled	CGameSprite::ExecuteAction		SetDialog
+action	139	handled	CGameSprite::ExecuteAction		PlayerDialog
+action	140	handled	CGameAIBase::ExecuteAction		GiveItemCreate
+action	141	handled	CGameAIBase::ExecuteAction		GivePartyGoldGlobal
+action	142	handled	CGameSprite::ExecuteAction		UseDoor
+action	143	handled	CGameAIBase::ExecuteAction		OpenDoor
+action	144	handled	CGameAIBase::ExecuteAction		CloseDoor
+action	145	handled	CGameSprite::ExecuteAction		PickLock
+action	146	handled	CGameSprite::ExecuteAction		Polymorph
+action	147	handled	CGameSprite::ExecuteAction		RemoveSpell
+action	148	handled	CGameSprite::ExecuteAction		BashDoor
+action	149	handled	CGameSprite::ExecuteAction		EquipMostDamagingMelee
+action	150	handled	CGameSprite::ExecuteAction		StartStore
+action	151	handled	CGameAIBase::ExecuteAction		DisplayString
+action	152	handled	CGameSprite::ExecuteAction		ChangeAIType
+action	153	handled	CGameAIBase::ExecuteAction		ChangeEnemyAlly
+action	154	handled	CGameAIBase::ExecuteAction		ChangeGeneral
+action	155	handled	CGameAIBase::ExecuteAction		ChangeRace
+action	156	handled	CGameAIBase::ExecuteAction		
+action	157	handled	CGameAIBase::ExecuteAction		ChangeSpecifics
+action	158	handled	CGameAIBase::ExecuteAction		ChangeGender
+action	159	handled	CGameAIBase::ExecuteAction		ChangeAlignment
+action	160	handled	CGameAIBase::ExecuteAction		ApplySpell
+action	161	handled	CGameAIBase::ExecuteAction		IncrementChapter
+action	162	handled	CGameAIBase::ExecuteAction		ReputationSet
+action	163	handled	CGameAIBase::ExecuteAction		ReputationInc
+action	164	handled	CGameAIBase::ExecuteAction		AddexperienceParty
+action	165	handled	CGameAIBase::ExecuteAction		AddexperiencePartyGlobal
+action	166	handled	CGameSprite::ExecuteAction		SetNumTimesTalkedTo
+action	167	handled	CGameAIBase::ExecuteAction		
+action	168	handled	CGameSprite::ExecuteAction		Interact
+action	169	handled	CGameAIBase::ExecuteAction		
+action	170	handled	CGameAIBase::ExecuteAction		
+action	171	handled	CGameAIBase::ExecuteAction		
+action	172	handled	CGameAIBase::ExecuteAction		ChangeTileState
+action	173	handled	CGameAIBase::ExecuteAction		AddJournalEntry
+action	174	handled	CGameSprite::ExecuteAction		EquipRanged
+action	175	handled	CGameSprite::ExecuteAction		SetLeavePartyDialogFile
+action	176	handled	CGameSprite::ExecuteAction		
+action	177	handled	CGameAIBase::ExecuteAction		TriggerActivation
+action	178	meta	CGameAIBase::ExecuteAction (пусто)	BreakInstants: код сразу переходит к следующему действию	
+action	179	handled	CGameSprite::ExecuteAction		DialogInterrupt
+action	180	handled	CGameSprite::ExecuteAction		
+action	181	handled	CGameAIBase::ExecuteAction		
+action	182	handled	CGameSprite::ExecuteAction		MakeUnselectable
+action	183	handled	CGameAIBase::ExecuteAction		
+action	184	handled	CGameSprite::ExecuteAction		
+action	185	handled	CGameAIBase::ExecuteAction		SetMasterArea
+action	186	handled	CGameAIBase::ExecuteAction		EndCredits
+action	187	handled	CGameAIBase::ExecuteAction		
+action	188	handled	CGameAIBase::ExecuteAction		
+action	189	handled	CGameAIBase::ExecuteAction		LeaveAreaLUAPanic
+action	190	handled	CGameAIBase::ExecuteAction		
+action	191	handled	CGameSprite::ExecuteAction		
+action	192	handled	CGameSprite::ExecuteAction		
+action	193	handled	CGameAIBase::ExecuteAction		
+action	194	handled	CGameSprite::ExecuteAction		
+action	195	handled	CGameAIBase::ExecuteAction		Lock
+action	196	handled	CGameAIBase::ExecuteAction		Unlock
+action	197	handled	CGameAIBase::ExecuteAction		MoveGlobal
+action	198	handled	CGameSprite::ExecuteAction		
+action	199	assert	CGameAIBase::ExecuteAction (assert)		TextScreen
+action	200	handled	CGameSprite::ExecuteAction		RandomWalkContinuous
+action	201	handled	CGameAIBase::ExecuteAction		DetectSecretDoor
+action	202	handled	CGameAIBase::ExecuteAction		
+action	203	handled	CGameAIBase::ExecuteAction		
+action	204	handled	CGameAIBase::ExecuteAction		
+action	205	handled	CGameAIBase::ExecuteAction		Wait
+action	206	handled	CGameSprite::ExecuteAction		Face
+action	207	handled	CGameSprite::ExecuteAction	по комментарию кода - MoveToPointNoInterrupt [I]	
+action	208	handled	CGameSprite::ExecuteAction	по комментарию кода - MoveToObjectNoInterrupt [I]	
+action	209	handled	CGameAIBase::ExecuteAction		SpawnPtActivate
+action	210	handled	CGameAIBase::ExecuteAction		SpawnPtDeactivate
+action	211	handled	CGameAIBase::ExecuteAction		SpawnPtSpawn
+action	212	handled	CGameAIBase::ExecuteAction		Shout
+action	213	handled	CGameAIBase::ExecuteAction		StaticStart
+action	214	handled	CGameAIBase::ExecuteAction		StaticStop
+action	215	handled	CGameSprite::ExecuteAction	движение к объекту строем (двойник MoveToObject)	
+action	216	handled	CGameAIBase::ExecuteAction	фамильяр присоединяется	
+action	217	handled	CGameAIBase::ExecuteAction	фамильяр уходит	
+action	218	handled	CGameAIBase::ExecuteAction	автопауза	
+action	219	handled	CGameSprite::ExecuteAction		ChangeAnimation
+action	220	handled	CGameAIBase::ExecuteAction	по комментарию кода - TakeItemListParty [I]	
+action	221	handled	CGameSprite::ExecuteAction		
+action	222	handled	CGameSprite::ExecuteAction		
+action	223	handled	CGameSprite::ExecuteAction	снимает с существа всю экипировку (кроме кулака) и быстрые слоты	
+action	224	handled	CGameSprite::ExecuteAction	отдаёт экипировку отряду	
+action	225	handled	CGameSprite::ExecuteAction		JumpToArea
+action	226	handled	CGameAIBase::ExecuteAction	по комментарию кода - TakeItemListPartyNum [I]	
+action	227	handled	CGameAIBase::ExecuteAction		CreateCreatureObject
+action	228	handled	CGameAIBase::ExecuteAction	та же ветка, что CreateCreature (7)	CreateCreature
+action	229	handled	CGameSprite::ExecuteAction		FaceObject
+action	230	handled	CGameAIBase::ExecuteAction		RestParty
+action	231	handled	CGameSprite::ExecuteAction		WaitRandom
+action	232	handled	CGameAIBase::ExecuteAction		StartRandomTimer
+action	233	handled	CGameAIBase::ExecuteAction		HideCreature
+action	234	stub	CGameAIBase::ExecuteAction (пусто)		
+action	235	handled	CGameAIBase::ExecuteAction		PlaySequence
+action	236	handled	CGameSprite::ExecuteAction		SetSavedLocation
+action	237	handled	CGameSprite::ExecuteAction		
+action	238	handled	CGameAIBase::ExecuteAction		AddXPVar
+action	239	handled	CGameSprite::ExecuteAction		
+action	240	handled	CGameSprite::ExecuteAction		
+action	241	handled	CGameAIBase::ExecuteAction		FloatMessage
+action	242	handled	CGameAIBase::ExecuteAction		ChangeStat
+action	243	handled	CGameAIBase::ExecuteAction		IncrementGlobalOnce
+action	244	handled	CGameAIBase::ExecuteAction		DeleteJournalEntry
+action	245	handled	CGameAIBase::ExecuteAction		JournalEntryDone
+action	246	stub	CGameAIBase::ExecuteAction (пусто)		
+action	247	handled	CGameAIBase::ExecuteAction		BitGlobal
+action	248	handled	CGameAIBase::ExecuteAction		GlobalBitGlobal
+action	249	handled	CGameSprite::ExecuteAction		SetSavedLocationPoint
+action	250	handled	CGameSprite::ExecuteAction		RunAwayFromNoLeaveArea
+action	251	handled	CGameAIBase::ExecuteAction		DropInventoryEX
+action	252	handled	CGameAIBase::ExecuteAction		
+action	253	handled	CGameAIBase::ExecuteAction		FadeToAndFromColor
+action	254	handled	CGameAIBase::ExecuteAction		SetHP
+action	255	handled	CGameSprite::ExecuteAction		SetBestWeapon
+action	256	handled	CGameSprite::ExecuteAction		SetDialogueRange
+action	257	handled	CGameSprite::ExecuteAction		ForceHide
+action	258	handled	CGameAIBase::ExecuteAction		RestUntilHealed
+action	259	handled	CGameAIBase::ExecuteAction		SetVisualRange
+action	260	handled	CGameAIBase::ExecuteAction		JumpToPointInstant
+action	261	handled	CGameSprite::ExecuteAction		TimedMoveToPoint
+action	262	handled	CGameSprite::ExecuteAction		
+action	263	handled	CGameSprite::ExecuteAction		
+action	264	handled	CGameAIBase::ExecuteAction		
+action	265	handled	CGameAIBase::ExecuteAction		ExpansionEndCredits
+action	266	handled	CGameAIBase::ExecuteAction		DisplayMessage
+action	267	handled	CGameAIBase::ExecuteAction		ExportParty
+action	268	handled	CGameAIBase::ExecuteAction		ClearPartyEffects
+action	269	handled	CGameSprite::ExecuteAction		SetStartPos
+action	270	handled	CGameAIBase::ExecuteAction		ClearSpriteEffects
+action	271	handled	CGameAIBase::ExecuteAction		StopJoinRequests
+action	272	handled	CGameAIBase::ExecuteAction		ResetJoinRequests
+action	273	handled	CGameAIBase::ExecuteAction		HideGUI
+action	274	handled	CGameAIBase::ExecuteAction		UnhideGUI
+action	275	handled	CGameAIBase::ExecuteAction		SaveGame
+action	276	handled	CGameSprite::ExecuteAction		PlayBardSong
+action	277	handled	CGameSprite::ExecuteAction		TurnAMT
+action	278	handled	CGameAIBase::ExecuteAction		DropInventoryEXExclude
+action	279	handled	CGameAIBase::ExecuteAction		AdvanceTime
+action	280	handled	CGameAIBase::ExecuteAction		AdvanceTime
+action	281	handled	CGameAIBase::ExecuteAction		MarkObject
+action	282	handled	CGameAIBase::ExecuteAction		OverrideAreaDifficulty
+action	283	handled	CGameAIBase::ExecuteAction		SetCriticalPathObject
+action	284	handled	CGameAIBase::ExecuteAction		SetScriptName
+action	285	handled	CGameAIBase::ExecuteAction		SmallWaitRandom
+action	286	handled	CGameAIBase::ExecuteAction		AllowAreaResting
+action	287	handled	CGameAIBase::ExecuteAction		SetHPPercent
+action	288	handled	CGameAIBase::ExecuteAction		SetDoorFlag
+action	289	handled	CGameAIBase::ExecuteAction		SpellCastEffect
+action	290	handled	CGameAIBase::ExecuteAction		SpellHitEffectPoint
+action	291	handled	CGameAIBase::ExecuteAction		SpellHitEffectSprite
+action	292	handled	CGameAIBase::ExecuteAction		ChunkCreature
+action	293	handled	CGameAIBase::ExecuteAction		UnHide
+action	294	handled	CGameAIBase::ExecuteAction		XEquipItem
+action	295	handled	CGameAIBase::ExecuteAction		TransferInventory
+action	296	handled	CGameAIBase::ExecuteAction		ChangeStoreMarkup
+action	297	handled	CGameAIBase::ExecuteAction		ScreenShake
+action	298	handled	CGameAIBase::ExecuteAction		
+action	299	handled	CGameSprite::ExecuteAction		EquipWeapon
+action	300	handled	CGameSprite::ExecuteAction		JumpToSavedLocation
+action	301	handled	CGameAIBase::ExecuteAction, CGameSprite::ExecuteAction		SetExtendedNight
+action	302	handled	CGameSprite::ExecuteAction		
+action	303	handled	CGameAIBase::ExecuteAction		SetRestEncounterChance
+action	304	handled	CGameAIBase::ExecuteAction		AddHP
+action	305	handled	CGameAIBase::ExecuteAction		SetMyTarget
+action	306	handled	CGameAIBase::ExecuteAction		
+action	307	handled	CGameAIBase::ExecuteAction		
+action	308	handled	CGameAIBase::ExecuteAction		
+action	309	handled	CGameSprite::ExecuteAction		SetMarkedSpell
+action	310	handled	CGameSprite::ExecuteAction		SetTeamBit
+action	311	handled	CGameSprite::ExecuteAction		SpellWait
+action	312	handled	CGameAIBase::ExecuteAction		SetApparentNameSTRREF
+action	313	handled	CGameAIBase::ExecuteAction		SetRegularNameSTRREF
+action	314	handled	CGameAIBase::ExecuteAction		EndGame
+action	315	handled	CGameAIBase::ExecuteAction		AddExperiencePartyCR
+action	316	handled	CGameAIBase::ExecuteAction		AddFeat
+action	317	handled	CGameSprite::ExecuteAction		JumpToObject
+action	318	handled	CGameAIBase::ExecuteAction		SetCreatureAreaFlag
+action	319	handled	CGameSprite::ExecuteAction		ForceMarkedSpell
+action	320	handled	CGameAIBase::ExecuteAction		PlaySoundPoint
+action	321	handled	CGameSprite::ExecuteAction		MarkSpellAndObject
+action	322	handled	CGameSprite::ExecuteAction		MatchHP
+action	323	handled	CGameAIBase::ExecuteAction		WaitAnimation
+action	324	handled	CGameAIBase::ExecuteAction		
+action	325	handled	CGameAIBase::ExecuteAction		SetAreaFlags
+opcode	500	ieex	InvokeLua		
+opcode	501	ieex	ModifyData		
+opcode	502	ieex	ScreenEffects		
+action	326	ieex	IEex_Lua		
+trigger	0x40F9	ieex	IEex_LuaTrigger		

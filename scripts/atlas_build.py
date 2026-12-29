@@ -316,19 +316,26 @@ def boss(a):
     print("\nКлюч RT = строка таблицы RT_NORM/RT_FURY/RNDTRES: предмет в CRE — не настоящий предмет, а ключ; на HoF берётся значение из RT_FURY, на обычной — из RT_NORM; «No_Drop» = ничего. Где и когда подстановка происходит (при создании существа, IEex/Lua) [?]. Для 50TROSN/50BARW2: 124 из 143 «безфайловых» предметов базы — такие ключи [F].")
     print("\nПравило [H]: выпадает предмет с битом Movable (0x04) в ITM, после подстановки RT-ключа; согласуется с наблюдениями в игре HoF (тролли: все подставленные предметы без Movable — не выпали; варвары — выпали), не доказано. «?» = флаги не загружены (us_itm_flags.py) или предмета нет.")
     print("\nСпеллы/умения:", [r for r in db.execute("select kind, spell from cre_spell where resref=?", (ref,))])
+    import us_ref_query
+    opref, ops = us_ref_query.Ref(os.path.dirname(a.db)), set()   # расшифровка номеров опкодов, напечатанных компактно
     if a.spl:
         db.execute("attach ? as s", (a.spl,))
         print("\n### Заклинания и умения: что делают [F, SPL override]\n| SPL | название | ур. | опкоды эффектов (опкод:p1) |\n|---|---|---|---|")
         for (sp,) in db.execute("select distinct spell from cre_spell where resref=? and spell is not null", (ref,)).fetchall():
             m = db.execute("select name, level from s.spl where resref=?", (sp,)).fetchone() or ("?", "?")
             ef = db.execute("select opcode,p1,resource from s.spl_effect where resref=? order by grp desc, ab, seq limit 12", (sp,)).fetchall()
+            ops.update(x[0] for x in ef)
             print(f"| {sp} | {m[0]} | {m[1]} | " + ", ".join(f"{o}:{p}" + (f">{r_}" if r_ else "") for o, p, r_ in ef) + " |")
         print("\n### Эффекты применения предметов босса [F, ITM]")
         for (it,) in db.execute("select item from cre_item where resref=?", (ref,)).fetchall():
             ef = db.execute("select ab,opcode,p1,p2,duration,dice_thrown,dice_sides,resource from e.itm_effect where upper(resref)=upper(?) and grp='ability' order by ab,seq limit 8", (it,)).fetchall()
+            ops.update(x[1] for x in ef)
             if ef: print(f"- {it}: " + "; ".join(f"ab{x[0]} op{x[1]} p1={x[2]} {x[5]}d{x[6]}" + (f" >{x[7]}" if x[7] else "") for x in ef))
     print("Сопротивления (знаковые; ≥128 в старой базе пересчитаны) [F]:", [(k, v-256 if v>127 else v) for k, v in db.execute("select kind,val from cre_resist where resref=?", (ref,))])
-    print("Встроенные эффекты (opcode, p1, p2, resource):", [r for r in db.execute("select opcode,p1,p2,resource from cre_effect where resref=?", (ref,))])
+    own = db.execute("select opcode,p1,p2,resource from cre_effect where resref=?", (ref,)).fetchall()
+    print("Встроенные эффекты (opcode, p1, p2, resource):", own)
+    ops.update(x[0] for x in own)
+    if opref.legend(ops): print("\nОпкоды выше [пометки по коду движка, F код]: " + "; ".join(opref.legend(ops)))
     def lua_rows(rows):
         out = {}
         for r_ in rows:

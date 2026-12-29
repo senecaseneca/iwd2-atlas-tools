@@ -14,14 +14,14 @@ from us_publish import publish
 ap = argparse.ArgumentParser()
 ap.add_argument("--game", required=True); ap.add_argument("--dir", required=True); ap.add_argument("--export", required=True)
 ap.add_argument("--cre-src", default=""); ap.add_argument("--spl-src", default="")
-ap.add_argument("--backups", default=r"C:\Games\IWD2_Atlas_Backups"); ap.add_argument("--only", default="bif,inv,ext,cre,spl,bcs,dlg,are,2da,ids,lua,edges,manifest")
+ap.add_argument("--backups", default=r"C:\Games\IWD2_Atlas_Backups"); ap.add_argument("--only", default="bif,inv,ext,cre,spl,bcs,dlg,are,2da,ids,lua,edges,ref,manifest")
 ap.add_argument("--report-dir", default=""); a = ap.parse_args()
 only = set(a.only.split(",")); rep = a.report_dir or a.export
 stamp = time.strftime("%Y%m%d_%H%M%S")
 # рабочая копия: шаги читают и пишут только здесь
 for stale in glob.glob(os.path.join(glob.escape(a.dir), "_build_*")): shutil.rmtree(stale, ignore_errors=True)
 stage = os.path.join(a.dir, "_build_" + stamp); os.makedirs(stage)
-CANON = r"atlas(_(cre|ext|links|spl|bif|bcs|dlg|are|2da|ids|lua|edges|engine|inv|manifest))?\.db"
+CANON = r"atlas(_(cre|ext|links|spl|bif|bcs|dlg|are|2da|ids|lua|edges|engine|inv|ref|manifest))?\.db"
 for f in os.listdir(a.dir):
     if re.fullmatch(CANON, f): shutil.copy2(os.path.join(a.dir, f), os.path.join(stage, f))
 built = []
@@ -92,6 +92,11 @@ if "inv" in only:
     run("inv", [os.path.join(H, "us_inventory.py"), "--game", a.game, "--out", o]); swap("atlas_inv.db")
 if "edges" in only:  # после остальных: собирается из готовых баз
     run("edges", [os.path.join(H, "us_edges.py"), "--dir", stage]); built.append("atlas_edges.db")
+if "ref" in only:  # факты о движке из scripts/engine_facts.tsv + названия из локальной копии IESDP (<dir>\iesdp) и IDS игры
+    o = fresh("atlas_ref.db")
+    p = run("ref", [os.path.join(H, "us_ref.py"), "--dir", stage, "--iesdp", os.path.join(a.dir, "iesdp"), "--out", o]); swap("atlas_ref.db")
+    for line in p.stdout.splitlines():
+        if line.startswith("ВНИМАНИЕ"): print("[ref] " + line)
 if "manifest" in only:
     run("manifest", [os.path.join(H, "us_manifest.py"), "--game", a.game, "--dir", stage]); built.append("atlas_manifest.db")
 try: publish(stage, a.dir, built, a.backups, stamp)

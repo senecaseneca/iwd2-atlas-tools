@@ -2,6 +2,7 @@
 # -*- coding: utf-8 -*-
 """ctx.py effect: какие предметы и заклинания имеют эффект (номер опкода или функция Lua опкода 500)."""
 import os, sqlite3
+import us_ref_query
 
 CAST = {146: "накладывает заклинание", 148: "накладывает в точку", 402: "добавляет эффекты из", 429: "при ударе по носителю", 430: "снаряд с эффектами из"}
 TABLES = (("atlas_ext.db", "itm_effect", "itm"), ("atlas_spl.db", "spl_effect", "spl"))
@@ -51,7 +52,10 @@ def invokers(d, spells, depth=3):
 
 
 def show(d, keys, limit=100):
-    print("# Ресурсы с эффектом: %s\n[F] поля эффектов ITM/SPL из игры; что делает функция Lua, здесь не разобрано [?]\n" % ", ".join(keys))
+    ref = us_ref_query.Ref(d)
+    print("# Ресурсы с эффектом: %s\n[F] поля эффектов ITM/SPL из игры; что делает функция Lua, здесь не разобрано [?]\n" % ", ".join(k + ref.tag(int(k)) if k.isdigit() else k for k in keys))
+    for k in keys:
+        if k.isdigit() and ref.op_mark(int(k)): print("Пометка у опкода %s - по коду движка, в игре не проверено [F код]; подробнее: ctx.py ref op:%s\n" % (k, k))
     spells = []
     for db, table, names in TABLES:
         f = os.path.join(d, db)
@@ -69,7 +73,7 @@ def show(d, keys, limit=100):
         mh = any(x[2] == 500 and (x[8] or "").upper() == "MEHEALIN" for x in rows)
         if rows: print("| resref | имя | опкод | p1 | p2 | duration | кости | resource |%s\n|---|---|---|---|---|---|---|---|%s" % ((" MEHEALIN: HP |", "---|") if mh else ("", "")))
         for r, n, op, p1, p2, dur, dt, ds, res, st in rows[:limit]:
-            line = "| %s | %s | %d | %d | %d | %d | %s | %s |" % (r, n or "", op, p1, p2, dur, "%dd%d" % (dt, ds) if dt or ds else "", res or "")
+            line = "| %s | %s | %d%s | %d | %d | %d | %s | %s |" % (r, n or "", op, ref.tag(op), p1, p2, dur, "%dd%d" % (dt, ds) if dt or ds else "", res or "")
             if mh: line += " %s |" % (healin(p1, p2, st) if op == 500 and (res or "").upper() == "MEHEALIN" else "")
             print(line)
         if len(rows) > limit: print("… ещё %d (увеличьте --n)" % (len(rows) - limit))
