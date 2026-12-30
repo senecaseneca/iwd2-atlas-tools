@@ -4,6 +4,7 @@
 #   py ctx.py --dir ... pack heal                                  # сценарий «лечебное зелье»
 #   py ctx.py --dir ... pack forest [--area ARxxxx --cre RESREF]   # сценарий «монстр в лес»
 #   py ctx.py --dir ... xp [ARxxxx]            # опыт и уровень героя: отряд из шести и соло
+#   py ctx.py --dir ... econ [ПРЕДМЕТ|МАГАЗИН] # цены, где купить и найти, золото отряда по частям игры; --in МАГАЗИН --price N
 #   py ctx.py --dir ... ref [номер|0x..|имя]   # эффекты, триггеры, действия: названия, «не работает», скрытые
 #   py ctx.py --dir ... sql "select ..."       # произвольный запрос
 # Файлы в --dir: atlas_cre.db, atlas_ext.db, atlas_spl.db и разборы atlas_{bif,are,bcs,dlg,2da,ids,lua}.db. atlas.db и atlas_links.db (legacy) не нужны.
@@ -26,6 +27,8 @@ p = sp.add_parser("ref"); p.add_argument("keys", nargs="*"); p.add_argument("--n
 p = sp.add_parser("dangling")
 p = sp.add_parser("golden")  # контрольные вопросы приёмки
 p = sp.add_parser("xp"); p.add_argument("area", nargs="?", default=""); p.add_argument("--party", type=int, default=6)  # опыт и уровень по областям
+p = sp.add_parser("econ"); p.add_argument("key", nargs="?", default=""); p.add_argument("--in", dest="store", default=""); p.add_argument("--price", type=int); p.add_argument("--type", type=int, dest="itype")  # экономика
+p.add_argument("--cha", type=int, default=10); p.add_argument("--rep", type=int, default=10); p.add_argument("--merc", action="store_true"); p.add_argument("--party", type=int, default=6)
 p = sp.add_parser("check"); p.add_argument("--save", action="store_true"); p.add_argument("--force", action="store_true"); p.add_argument("--n", type=int, default=40)
 p = sp.add_parser("manifest"); p.add_argument("--part", choices=("all", "summary", "components", "tables"), default="all")
 p = sp.add_parser("get"); p.add_argument("resref")
@@ -61,6 +64,10 @@ if a.cmd == "pack":
 if a.cmd == "xp":
     import us_xp
     us_xp.show(a.dir, a.area, a.party)
+    sys.exit(0)
+if a.cmd == "econ":
+    import us_econ
+    us_econ.show(a.dir, a.key, a.store, a.price, a.itype, a.cha, a.rep, a.merc, a.party)
     sys.exit(0)
 if a.cmd == "check":
     import us_check

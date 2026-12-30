@@ -84,11 +84,14 @@ if os.path.exists(a.db): os.remove(a.db)
 db = sqlite3.connect(a.db)
 db.executescript("""
 create table res(resref text, ext text, layer text, path text, sha1 text, n_export_variants int);
-create table itm(resref text primary key, name text, unid_name text, item_type int, price int, weight int, n_abilities int, description text);
-create table itm_ability(resref text, ab int, attack_type int, location int, target int, target_count int, range int, speed int, charges int, depletion int);
+create table itm(resref text primary key, name text, unid_name text, item_type int, price int, weight int, n_abilities int, description text,
+  flags int, max_stack int, lore int, ench int);
+create table itm_ability(resref text, ab int, attack_type int, location int, target int, target_count int, range int, speed int, charges int, depletion int,
+  thac0 int, dice_n int, dice_sides int, dice_bonus int);
 create table itm_effect(resref text, grp text, ab int, seq int, opcode int, target int, power int, p1 int, p2 int, timing int, resist int,
   duration int, prob1 int, prob2 int, resource text, dice_thrown int, dice_sides int, save_type int, save_bonus int, special int);
-create table sto(resref text primary key, type int, name text, flags int, sell_markup int, buy_markup int);
+-- sell_markup = наценка игроку (движок BuyMarkUp), buy_markup = выкуп магазином (SellMarkDown), add_markdown = падение выкупа за каждую штуку в запасе
+create table sto(resref text primary key, type int, name text, flags int, sell_markup int, buy_markup int, add_markdown int);
 create table sto_sale(store text, seq int, item text, expiry int, charges1 int, charges2 int, charges3 int, flags int, stock int, infinite int);
 create table sto_buys(store text, item_type int);
 create table are(area text primary key, type_flags int, outdoor int, city int, forest int, dungeon int, rest_indoors int,
@@ -106,7 +109,8 @@ def ins(t, *v): db.execute("insert into %s values(%s)" % (t, ",".join("?" * len(
 def do_itm(r, b):
     need(b, 0, 0x72)
     ab_off, ab_cnt, fx_off, eq_first, eq_cnt = u32(b, 0x64), u16(b, 0x68), u32(b, 0x6A), u16(b, 0x6E), u16(b, 0x70)
-    ins("itm", r, tlk(u32(b, 0x0C)), tlk(u32(b, 0x08)), u16(b, 0x1C), s32(b, 0x34), u32(b, 0x4C), ab_cnt, tlk(u32(b, 0x54)))
+    ins("itm", r, tlk(u32(b, 0x0C)), tlk(u32(b, 0x08)), u16(b, 0x1C), s32(b, 0x34), u32(b, 0x4C), ab_cnt, tlk(u32(b, 0x54)),
+        u32(b, 0x18), u16(b, 0x38), u16(b, 0x42), u32(b, 0x60))
     def fx(grp, ab, first, cnt):
         for i in range(cnt):
             o = fx_off + (first + i) * 48; need(b, o, 48)
@@ -116,12 +120,13 @@ def do_itm(r, b):
     fx("equip", None, eq_first, eq_cnt)
     for i in range(ab_cnt):
         o = ab_off + i * 56; need(b, o, 56)
-        ins("itm_ability", r, i, u8(b, o), u8(b, o + 2), u8(b, o + 12), u8(b, o + 13), u16(b, o + 14), u8(b, o + 18), u16(b, o + 34), u16(b, o + 36))
+        ins("itm_ability", r, i, u8(b, o), u8(b, o + 2), u8(b, o + 12), u8(b, o + 13), u16(b, o + 14), u8(b, o + 18), u16(b, o + 34), u16(b, o + 36),
+            struct.unpack_from("<h", b, o + 0x14)[0], u8(b, o + 0x18), u8(b, o + 0x16), struct.unpack_from("<h", b, o + 0x1A)[0])
         fx("ability", i, u16(b, o + 32), u16(b, o + 30))
 
 def do_sto(r, b):
     need(b, 0, 0x3C)
-    ins("sto", r, u32(b, 8), tlk(u32(b, 12)), u32(b, 16), u32(b, 20), u32(b, 24))
+    ins("sto", r, u32(b, 8), tlk(u32(b, 12)), u32(b, 16), u32(b, 20), u32(b, 24), u32(b, 28))
     for i in range(u32(b, 0x30)):
         o = u32(b, 0x2C) + i * 4; need(b, o, 4); ins("sto_buys", r, u32(b, o))
     for i in range(u32(b, 0x38)):
