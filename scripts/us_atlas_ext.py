@@ -218,7 +218,7 @@ for r in sorted(direct | indirect, key=lambda r: (items[r][1] != 9, r)):
     p("\n%s [%s] type=%d price=%d %s %s" % (r, layer_of[r, ".itm"], t, pr, n, "(прямое)" if r in direct else "(через SPL [H])"))
     if t == 9:
         for x in q(FX, (r,)): p(fxline(x))
-        p("    магазины: %s" % (", ".join("%s:%s" % (s, "inf" if i else k) for s, k, i in stores) or "нет"))
+        p("    магазины (только прямой RESREF, без ключей сокровищ - см. econ): %s" % (", ".join("%s:%s" % (s, "inf" if i else k) for s, k, i in stores) or "нет"))
 rest = [r for r, (n, t, pr) in items.items() if t == 9 and r not in direct | indirect]
 p("\n## Зелья без найденного лечения: %d (resref и опкоды)" % len(rest))
 for r in sorted(rest):

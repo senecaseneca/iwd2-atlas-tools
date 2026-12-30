@@ -30,6 +30,7 @@ SCHEMA = """
     create table cre_var(resref text primary key, death1 text, death2 text, death3 text, f_dead int, f_kill int);
     create table cre_spell(resref text, kind text, cls text, lvl int, idx int, spell text, mem int, rem int, ok int);
     create table cre_item(resref text, slot int, item text, c1 int, c2 int, c3 int, flags int);
+    create table cre_item_orphan(resref text, item text, c1 int, c2 int, c3 int, flags int);
     create table cre_effect(resref text, opcode int, target int, power int, p1 int, p2 int, timing int, duration int, resource text);
     create index i_cs on cre_spell(spell); create index i_ci on cre_item(item); create index i_ce on cre_effect(opcode);
     """
@@ -90,11 +91,17 @@ def ingest(db, ctx, r, b):
             L = lists[key]; sp = L[1][str(idx)][-1] if L and str(idx) in L[1] else None
             db.execute("insert into cre_spell values(?,?,?,?,?,?,?,?,?)", (r,kind,None,None,idx,sp,mem,rem,1 if sp else 0))
     io, ic = u(0x616), u(0x61A)
-    slots = struct.unpack_from("<52H", b, u(0x612))
-    slot_of = {v: s for s, v in enumerate(slots) if v != 0xFFFF}
+    # Таблица слотов - 52 слова: 0..49 ссылаются на записи предметов, 50 и 51 - выбранное оружие и его способность
+    # (IESDP cre_v2.2, iwd2r CCreatureFileEquipment). Запись без ссылки движок при загрузке не читает
+    # (CGameSpriteEquipment::Unmarshal) - она идёт в cre_item_orphan.
+    refs = collections.defaultdict(list)
+    for s, k in enumerate(struct.unpack_from("<50H", b, u(0x612))):
+        if k != 0xFFFF: refs[k].append(s)
     for k in range(ic):
         it = res8(b, io+20*k); c1, c2, c3 = struct.unpack_from("<3H", b, io+20*k+10); fl = u(io+20*k+16)
-        if it: db.execute("insert into cre_item values(?,?,?,?,?,?,?)", (r, slot_of.get(k, -1), it, c1, c2, c3, fl))
+        if not it: continue
+        for s in refs.get(k, ()): db.execute("insert into cre_item values(?,?,?,?,?,?,?)", (r, s, it, c1, c2, c3, fl))
+        if k not in refs: db.execute("insert into cre_item_orphan values(?,?,?,?,?,?)", (r, it, c1, c2, c3, fl))
     eo, ec = u(0x61E), u(0x622)
     for k in range(ec):
         p = eo + 264*k
@@ -114,7 +121,7 @@ def build(src, out, ctx_dir=None):
     db.execute("insert into meta values('src',?)", (src,)); db.commit()
     print(dict(stats))
     for q in ("select count(*), sum(ok) from cre_spell where kind='known'", "select kind,count(*),sum(ok) from cre_spell group by kind",
-              "select count(*) from cre_item", "select count(*) from cre_effect"):
+              "select count(*) from cre_item", "select count(*) from cre_item_orphan", "select count(*) from cre_effect"):
         print(q, db.execute(q).fetchall())
 
 XP_OFF = 10  # HoF: CR+10 [V, finding_kill_xp_hof_2026-12-18]; 0 = обычная сложность [I]
@@ -290,7 +297,7 @@ def boss(a):
     if g:
         pool = xp(g[2]); items_n, items_p = db.execute("select count(*), coalesce(sum(t.price),0) from cre_item i left join e.itm t on upper(t.resref)=upper(i.item) where i.resref=?", (ref,)).fetchone()
         items_ok = db.execute("select count(*) from cre_item i where i.resref=? and (exists(select 1 from e.res x where upper(x.resref)=upper(i.item) and x.ext='.itm') or exists(select 1 from b.bif_res y where y.resref=upper(i.item) and y.ext='ITM'))", (ref,)).fetchone()[0]
-        print(f"\n## Награда за убийство {ref} [I]\n- XP: пул {pool} на партию; при 6 живых — {pool//6} на персонажа (остаток по 1 первым); мультикласс-штраф режет долю [V для HoF]. Поле 0x14 = {g[1]} в расчёте не участвует [V].\n- Золото в CRE: {g[0]} [F]. Предметов в инвентаре: {items_n}, сумма цен {items_p} [F]; выпадают ли они все [?].\n- Файл предмета есть в override: {items_ok} из {items_n}. Без файла: {items_n-items_ok} — это, как правило, ключи RT-таблиц, а не «битые» ссылки (см. колонку RT ниже) [F]. Проверено в игре на HoF: у троллей AR5001 лут не выпал, у варваров выпал [V]. Флаги предметов в CRE почти всегда 0 — по ним выпадение не определяется [F].")
+        print(f"\n## Награда за убийство {ref} [I]\n- XP: пул {pool} на партию; при 6 живых — {pool//6} на персонажа (остаток по 1 первым); мультикласс-штраф режет долю [V для HoF]. Поле 0x14 = {g[1]} в расчёте не участвует [V].\n- Золото в CRE: {g[0]} [F]. Предметов в слотах: {items_n}, сумма цен {items_p} [F]; с убитого падают те из них, у кого в ITM есть бит Movable [F код].\n- Файл предмета есть в override: {items_ok} из {items_n}. Без файла: {items_n-items_ok} — это, как правило, ключи RT-таблиц, а не «битые» ссылки (см. колонку RT ниже) [F]. Проверено в игре на HoF: у троллей AR5001 лут не выпал, у варваров выпал [V]. Флаги предметов в CRE почти всегда 0 — по ним выпадение не определяется [F].")
     has_fl = db.execute("select count(*) from b.sqlite_master where name='itm_flags'").fetchone()[0]
     fl_sql = "(select flags from b.itm_flags f where f.resref=upper(i.item))" if has_fl else "null"
     RTT = "RT_NORM" if XP_OFF == 0 else "RT_FURY"

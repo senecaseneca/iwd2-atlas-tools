@@ -5,10 +5,12 @@
 
 Правила взяты из кода движка (iwd2r b3c27f3c2, уровень доверия T3), в игре не проверялись:
   покупка  = база x M / 100; M = наценка магазина x (REPMODST[репутация] + CHRMODST[Харизма]) / 100, минус 5 за Mercantile, не ниже 0;
+             Харизму и Mercantile в одиночной игре берут у последнего по порядку портретов героя в области торговца (CScreenStore::StartStore);
   продажа  = база x (5 за Mercantile + X) / 100; неопознанное - 1. X у самоцветов, колец, амулетов и типа 70 - весь процент выкупа;
              у остального - процент выкупа минус падение за каждую такую штуку в запасе магазина, но не ниже 20; бесконечный запас - 20;
   база     = цена ITM x стопка; у предмета с зарядами - x осталось / всего;
-  добыча   = при смерти существа на землю падают предметы с битом Movable 0x04 и его золото;
+  добыча   = при смерти существа на землю падают предметы из его слотов с битом Movable 0x04 и его золото;
+             запись предмета в CRE без слота движок не загружает (CGameSpriteEquipment::Unmarshal);
   MISC07   = usage1 + случайное 0..usage2-1 (usage1 = 0 даёт 1);
   RT_NORM / RT_FURY (HoF): ключ заменяется случайной записью своей строки, последняя запись не выпадает (если записей больше одной)."""
 import collections, math, re, sys
@@ -138,6 +140,8 @@ class Econ:
         self.party, self.cha, self.rep, self.merc = party, cha, rep, merc
         self.hof = B.XP_OFF > 0
         ext = X.open_db(d, "atlas_ext"); cre = X.open_db(d, "atlas_cre"); are = X.open_db(d, "atlas_are"); da = X.open_db(d, "atlas_2da")
+        if not X.has(cre, "cre_item_orphan"):
+            sys.exit("СТОП: atlas_cre.db старой версии (слоты предметов разобраны неверно): py repo\\scripts\\rebuild_all.py ... --only cre,edges,manifest")
         if "max_stack" not in [c[1] for c in ext.execute("pragma table_info(itm)")]:
             sys.exit("СТОП: atlas_ext.db старой версии (нет стопки и зачарования): py repo\\scripts\\rebuild_all.py ... --only ext,manifest")
         self._tables(da)
@@ -311,12 +315,21 @@ class Econ:
         items = collections.defaultdict(list)
         for r, item, c1, c2, c3 in cre.execute("select upper(resref), upper(item), c1, c2, c3 from cre_item order by resref, slot"):
             items[r].append((item, (c1 or 0, c2 or 0, c3 or 0)))
+        loose = collections.defaultdict(list)       # записи без слота: в игре этих вещей нет
+        for r, item in cre.execute("select upper(resref), upper(item) from cre_item_orphan order by resref, item"):
+            loose[r].append(item)
+        self.unslotted, self.n_unslotted = collections.defaultdict(set), 0
         for area in sorted(g.areas):
             for c, k in sorted(collections.Counter(g.placed(area, self.level_in.get(area, 1))).items()):
                 self.coins[area]["foe"] += gold.get(c, 0) % 65536 * k        # движок кладёт золото словом (WORD)
                 who = g.names.get(c) or c
                 for item, usage in items.get(c, []):
                     self._take(area, "foe", "%s %s" % (c, who), item, usage, k, True)
+                self.n_unslotted += len(loose.get(c, ())) * k
+                worn = {i for i, u in items.get(c, [])}
+                for item in loose.get(c, ()):
+                    got = expand(self.rt, item)          # ключ с одним исходом - это сам предмет
+                    if item not in worn: self.unslotted[next(iter(got)) if len(got) == 1 else item].add("%s %s" % (c, who))
         self.spawn_gold = sum(gold.get(c, 0) % 65536 for a, l in g.spawns.items() for c, r in l)
 
     def _containers(self, are):
@@ -501,16 +514,17 @@ def table(head, rows):
 
 
 def terms(e):
-    return ("Условия цены: Харизма %d (%+d%% к наценке), репутация %d (%d%%), Mercantile %s. Меняются ключами --cha, --rep, --merc."
+    return ("Условия цены: Харизма %d (%+d%% к наценке), репутация %d (%d%%), Mercantile %s. Меняются ключами --cha, --rep, --merc. "
+            "Харизму и Mercantile движок берёт у последнего по порядку портретов героя в области торговца."
             % (e.cha, e.mod(e.chr_row, e.cha), e.rep, e.mod(e.rep_row, e.rep), "есть" if e.merc else "нет"))
 
 
 def rules(e):
     return "\n".join([
         "## Как считается [F код iwd2r T3, в игре не проверено]",
-        "- покупка: цена ITM x стопка или заряды x наценка магазина, поправленная на репутацию и Харизму того, кто открыл магазин; Mercantile снимает 5%;",
-        "- продажа от Харизмы и репутации не зависит: цена x процент выкупа (Mercantile добавляет 5%); запас такого же товара в магазине снижает процент, но не ниже 20%; самоцветы, кольца, амулеты и тип 70 не дешевеют;",
-        "- с убитых падают только предметы с битом Movable и золото; ключи случайных сокровищ берутся из %s, последняя запись строки не выпадает;" % e.rt_name,
+        "- покупка: цена ITM x стопка или заряды x наценка магазина, поправленная на репутацию и Харизму; Mercantile снимает 5%. Харизму и Mercantile берут не у открывшего магазин, а у последнего по порядку портретов героя в области торговца (одиночная игра);",
+        "- продажа от Харизмы и репутации не зависит: цена x процент выкупа (Mercantile того же героя добавляет 5%); запас такого же товара в магазине снижает процент, но не ниже 20%; самоцветы, кольца, амулеты и тип 70 не дешевеют;",
+        "- с убитых падают только предметы из слотов с битом Movable и золото; запись предмета в файле существа без слота движок не загружает; ключи случайных сокровищ берутся из %s, последняя запись строки не выпадает;" % e.rt_name,
         "- квестовые скидки `ChangeStoreMarkup` в одиночной игре по коду не применяются: цены берутся из файла магазина."])
 
 
@@ -574,6 +588,7 @@ def overview(e):
     if e.no_containers: print("- [?] контейнеры: в atlas_are.db нет таблицы are_item (rebuild_all.py --only are,manifest)")
     elif e.dup_containers: print("- [I] контейнеров с тем же именем и содержимым, что у другого: %d. Это могут быть версии одной локации, тогда они посчитаны дважды" % e.dup_containers)
     if e.spawn_gold: print("- золото врагов из CreateCreature (условно): до %s" % num(e.spawn_gold))
+    if e.n_unslotted: print("- записи предметов без слота в файлах расставленных врагов: %s. Движок их не загружает, в добычу они не входят [F код]" % num(e.n_unslotted))
     print("- вещи и деньги существ, которых создают скрипты: их появление условно")
     if e.script_gold:
         by = collections.defaultdict(list)
@@ -631,6 +646,7 @@ def show_item(e, r):
     if e.made.get(r): print("- создают скрипты (условно, в счёт не входит): %s" % fmt_list(sorted(e.made[r]), 8))
     far = sorted({x[0] for x in e.far if x[1] == r})
     if far: print("- дают в диалогах, до которых из мира не дойти: %s" % ", ".join(far))
+    if e.unslotted.get(r): print("- записан без слота (в игре у существа его нет, не выпадет): %s [F код]" % fmt_list(sorted(e.unslotted[r]), 8))
     print("- не искали [?]: выдачу из Lua IEex, карманные кражи, случайные встречи при отдыхе")
     it = e.items[r]
     got = e.sale(r, e.full_usage(r), budget=False)
