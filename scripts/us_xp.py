@@ -31,6 +31,21 @@ def open_db(d, name, must=True):
 def has(c, table): return bool(c and c.execute("select 1 from sqlite_master where name=?", (table,)).fetchone())
 
 
+def cutscene_only(bcs):
+    """Имена персонажей, которых катсцена только показывает: в блоке с одним условием True() после CutSceneId персонаж сам
+    открывается (HideCreature(Myself,FALSE)) и там же удаляется (DestroySelf). Такая запись ARE - не отдельный враг [I по скриптам].
+    -> {имя строчными: {скрипты}}"""
+    true_only = {(r, k) for r, k in bcs.execute("select res, blk from bcs_cond group by res, blk having count(*)=1 and max(fn)='True'")}
+    out, cur, actor, shown = collections.defaultdict(set), None, None, False
+    for res, blk, resp, fn, o0, o1, p1 in bcs.execute("select res, blk, resp, fn, o0, o1, p1 from bcs_act order by res, blk, resp, ord"):
+        if (res, blk, resp) != cur: cur, actor, shown = (res, blk, resp), None, False
+        if fn == "CutSceneId": actor, shown = (o1 or "").strip('"').lower(), False
+        elif actor and not o0 and (res, blk) in true_only:      # o0 - чужой исполнитель (ActionOverride)
+            if fn == "HideCreature" and not p1 and (o1 or "").strip('"').lower() in ("myself", actor): shown = True
+            elif fn == "DestroySelf" and shown: out[actor].add(res)
+    return out
+
+
 class Game:
     def __init__(self, d):
         da = open_db(d, "atlas_2da"); cre = open_db(d, "atlas_cre"); are = open_db(d, "atlas_are")
@@ -63,9 +78,15 @@ class Game:
         self.areas = {r[0].upper(): (r[1] or 0, r[2] or 0, (r[3] or "").upper()) for r in are.execute("select res, lvl2, lvl3, script from are_file")}
         self.actors = collections.defaultdict(list)
         self.cre_areas = collections.defaultdict(set); self.dlg_areas = collections.defaultdict(set); self.scr_areas = collections.defaultdict(set)
-        for area, c, diff, dlg in are.execute("select area, cre, diff, dialog from are_actor"):
+        cameo = cutscene_only(self.bcs)
+        self.cameos = []        # не посчитанные враги: (область, CRE, имя в ARE)
+        for area, c, diff, dlg, name in are.execute("select area, cre, diff, dialog, name from are_actor"):
             A, C = area.upper(), (c or "").upper()
-            self.actors[A].append((C, diff)); self.cre_areas[C].add(A)
+            self.cre_areas[C].add(A)
+            if (name or "").lower() not in cameo: self.actors[A].append((C, diff))
+            else:
+                ea, cr, hp = self.cre.get(C, (0, 0, 0))
+                if ea > 200 and hp < 900: self.cameos.append((A, C, name))
             if dlg and dlg.upper() != "NONE": self.dlg_areas[dlg.upper()].add(A)
         for r, (l2, l3, s) in self.areas.items():
             self.scr_areas[r].add(r)   # скрипт области: BCS с именем области, даже если поле ARE пустое (iwd2r CGameArea::Unmarshal) [I]
@@ -238,6 +259,11 @@ def mode_line():
     return "Heart of Fury (CR врагов +10); для обычной сложности: --normal перед командой" if B.XP_OFF else "обычная сложность (--normal); опыт за убийство на обычной сложности в игре не проверялся [I]"
 
 
+def cameo_note(rows):
+    return "не считаются врагами записи, которые катсцена только показывает и убирает: %s [I по скриптам]" % ", ".join(
+        "%s = %s (%s)" % (n, c, a) for a, c, n in sorted(rows))
+
+
 def settings_block(g):
     out = ["## Настройки установки"]
     if not g.known:
@@ -309,6 +335,7 @@ def overview(g, party):
     free = g.quest_by_area.get(None, [])
     if free: print("- награды без области (источник не привязан): %d на %s опыта отряда, учтены в конце" % (len(free), num(sum(q[0] for q in free))))
     print("- награда отнесена к одной области: по расстановке говорящего или скрипта, иначе по префиксу имени ресурса [I]")
+    if g.cameos: print("- " + cameo_note(g.cameos))
     print("- подробности по области: xp AR5015")
 
 
@@ -337,6 +364,8 @@ def area_view(g, A, party):
             pool = sum(g.kill(c, lv) * k for c, k in count[lv].items())
             each = ", ".join("%s %s" % (head(n), num(sum(g.kill(c, lv) // n * k for c, k in count[lv].items()))) for n in sizes)
             print("- при уровне %s: врагов %d, опыт отряду %s; на героя %s [I]" % (name, sum(count[lv].values()), num(pool), each))
+    here_cameos = [x for x in g.cameos if x[0] == A]
+    if here_cameos: print("- " + cameo_note(here_cameos))
 
     for res in sorted(g.hof_src):
         if A in g.where_areas("script", res) and B.XP_OFF:

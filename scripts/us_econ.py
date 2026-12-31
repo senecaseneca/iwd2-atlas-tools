@@ -593,6 +593,7 @@ def overview(e):
     elif e.dup_containers: print("- [I] контейнеров с тем же именем и содержимым, что у другого: %d. Это могут быть версии одной локации, тогда они посчитаны дважды" % e.dup_containers)
     if e.spawn_gold: print("- золото врагов из CreateCreature (условно): до %s" % num(e.spawn_gold))
     if e.n_unslotted: print("- записи предметов без слота в файлах расставленных врагов: %s. Движок их не загружает, в добычу они не входят [F код]" % num(e.n_unslotted))
+    if e.g.cameos: print("- " + X.cameo_note(e.g.cameos))
     print("- вещи и деньги существ, которых создают скрипты: их появление условно")
     if e.script_gold:
         by = collections.defaultdict(list)
