@@ -2,10 +2,12 @@
 """us_2da_parse.py: все 2DA игры (override поверх BIF) -> atlas_2da.db. Read-only по игре.
   py us_2da_parse.py --game "C:\\Games\\Icewind Dale 2 (ReBuild)" --out C:\\Games\\IWD2_Atlas_Tools\\atlas_2da.db [--only RT_NORM,RT_FURY]
 Таблицы: da_file(res,layer,has_bif,size,ver,default_val,n_cols,n_rows,err), da_cell(res,row_idx,row_label,col_idx,col_name,val)
-  (val пустое/"*" сохраняется как есть; ячейки с кавычками — без кавычек), meta.
+  (val пустое/"*" сохраняется как есть; ячейки с кавычками — без кавычек), da_str(res,row_label,col_name,strref,text) — тексты
+  из dialog.tlk для колонок с номерами строк (сейчас названия и описания черт FEATS), meta.
 Формат: строка 1 «2DA V1.0», строка 2 значение по умолчанию, строка 3 имена колонок, далее «метка значения…» [F, IESDP 2DA]."""
 import argparse, os, re, sqlite3, sys, time
-SCHEMA = "1"
+SCHEMA = "2"
+STR_COLS = {'FEATS': ('NAMEREF', 'DESCREF')}  # колонки-номера строк dialog.tlk, тексты которых нужны пакетам
 TOK = re.compile(r'"[^"]*"|\S+')
 
 
@@ -49,6 +51,7 @@ def main():
 create table da_file(res text primary key, layer text, has_bif int, size int, ver text, default_val text, n_cols int, n_rows int, err text);
 create table da_cell(res text, row_idx int, row_label text, col_idx int, col_name text, val text);
 create index i_dc on da_cell(res, row_label); create index i_dv on da_cell(val);
+create table da_str(res text, row_label text, col_name text, strref int, text text);
 create table meta(k text primary key, v text);""")
     cache = {}; t0 = time.time(); nerr = 0; ncell = 0
     for b, lst in bifs.items():
@@ -71,6 +74,13 @@ create table meta(k text primary key, v text);""")
             for ci, v in enumerate(vals):
                 cells.append((r, ri, lab, ci, cols[ci] if ci < len(cols) else '', v))
         db.executemany('insert into da_cell values(?,?,?,?,?,?)', cells); ncell += len(cells)
+    import us_dlg_parse
+    for res, cols in STR_COLS.items():
+        q = "select row_label, col_name, val from da_cell where res=? and col_name in (%s) order by row_idx, col_idx" % ','.join('?' * len(cols))
+        refs = [(l, c, int(v)) for l, c, v in db.execute(q, (res,) + cols) if v.isdigit()]
+        T = us_dlg_parse.read_tlk(a.game, {n for _, _, n in refs})
+        if refs and not T: print('нет dialog.tlk: названия из', res, 'не записаны')
+        db.executemany('insert into da_str values(?,?,?,?,?)', [(res, l, c, n, T[n].strip()) for l, c, n in refs if n in T])
     db.execute("insert into meta values('schema',?)", (SCHEMA,)); db.commit(); db.close()
     bak = r'C:\Games\IWD2_Atlas_Backups'
     if os.path.exists(a.out) and os.path.isdir(bak):

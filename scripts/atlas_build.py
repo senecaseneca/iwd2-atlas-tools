@@ -32,8 +32,36 @@ SCHEMA = """
     create table cre_item(resref text, slot int, item text, c1 int, c2 int, c3 int, flags int);
     create table cre_item_orphan(resref text, item text, c1 int, c2 int, c3 int, flags int);
     create table cre_effect(resref text, opcode int, target int, power int, p1 int, p2 int, timing int, duration int, resource text);
-    create index i_cs on cre_spell(spell); create index i_ci on cre_item(item); create index i_ce on cre_effect(opcode);
+    create table cre_feat(resref text, feat int, count int);
+    create index i_cs on cre_spell(spell); create index i_ci on cre_item(item); create index i_ce on cre_effect(opcode); create index i_cf on cre_feat(feat);
     """
+
+# Ранг черты в файле CRE. 26 черт движка со своим байтом счётчика (iwd2r CGameSprite::GetFeatValue; IESDP cre_v2.2) [F];
+# прочие черты id<=74 -- ранг 1, кроме тех, у кого в B3FEATEX задан FEAT_COUNT_OFFSET (смещение в CGameSprite, в файле = смещение - 0x59C);
+# черты IEex id 75..111 -- байт 0x1F3+(id-75), id>=112 -- 0x308+(id-112) (IEex_Core_State.lua IEex_GetSpriteFeatCount) [F код].
+FEAT_COUNT_BYTE = {39: 0x1D8, 53: 0x1D9, 55: 0x1DA, 38: 0x1DB, 54: 0x1DC, 40: 0x1DD, 44: 0x1DE, 42: 0x1DF, 56: 0x1E0, 41: 0x1E1, 43: 0x1E2,
+                   57: 0x1E3, 69: 0x1E4, 4: 0x1E5, 8: 0x1E6, 3: 0x1E7, 60: 0x1E8, 61: 0x1E9, 62: 0x1EA, 63: 0x1EB, 64: 0x1EC, 20: 0x1ED,
+                   21: 0x1EE, 22: 0x1EF, 23: 0x1F0, 18: 0x1F1}
+
+def cre_feats(b, exoff):
+    """[(id черты, ранг)] по битам 0x1C0..0x1CF; ранг -- как его вернул бы движок/IEex (0 возможен: бит есть, байт пуст)."""
+    bits = int.from_bytes(b[0x1C0:0x1D0], "little"); out = []
+    for f in range(128):
+        if not bits >> f & 1: continue
+        if f >= 75: o = 0x1F3 + f - 75 if f < 112 else 0x308 + f - 112; n = b[o] if o < len(b) else 0
+        elif f in FEAT_COUNT_BYTE: n = b[FEAT_COUNT_BYTE[f]]
+        elif f in exoff and exoff[f] < len(b): n = max(1, struct.unpack_from("<b", b, exoff[f])[0])
+        else: n = 1
+        out.append((f, n))
+    return out
+
+def feat_ex_offsets(src):
+    """{id: смещение в файле CRE} из B3FEATEX.2DA (FEAT_COUNT_OFFSET > 0); {} без таблицы."""
+    p = next((os.path.join(src, f) for f in os.listdir(src) if f.upper() == "B3FEATEX.2DA"), None)
+    if not p: return {}
+    hdr, rows = read2da(p)
+    i, j = hdr.index("ID"), hdr.index("FEAT_COUNT_OFFSET")
+    return {int(r[i]): int(r[j]) - 0x59C for r in rows.values() if len(r) > j and r[j].isdigit() and int(r[j]) > 0}
 
 def load_ctx(src):
     lists = {}
@@ -44,11 +72,11 @@ def load_ctx(src):
     moncol = read2da(mon)[1] if mon else None
     miss = [k for k, v in lists.items() if v is None] + ([] if mon else ["moncrate"])
     if miss: print("ВНИМАНИЕ: в %s нет 2DA для: %s - имена заклинаний/XP-колонка будут пустыми (укажите --ctx на папку с 2DA, обычно override)" % (src, ", ".join(miss)), file=sys.stderr)
-    return lists, moncol
+    return lists, moncol, feat_ex_offsets(src)
 
 def ingest(db, ctx, r, b):
     """Разобрать один CRE и записать строки; вернуть False, если не CRE V2.2."""
-    lists, moncol = ctx
+    lists, moncol, exoff = ctx
     import hashlib
     if b[:8] != b"CRE V2.2":  return False
     u = lambda o: struct.unpack_from("<I", b, o)[0]
@@ -73,6 +101,7 @@ def ingest(db, ctx, r, b):
         if b[0x55+i]: db.execute("insert into cre_resist values(?,?,?)", (r, n, b[0x55+i]-256 if b[0x55+i]>127 else b[0x55+i]))
     for i, n in enumerate(CLS):
         if b[0x8B+i]: db.execute("insert into cre_class values(?,?,?)", (r, n, b[0x8B+i]))
+    db.executemany("insert into cre_feat values(?,?,?)", [(r, f, n) for f, n in cre_feats(b, exoff)])
     # заклинания: 7 классов × 9 уровней, записи по 16 байт (индекс, подготовлено, осталось, ?)
     for i in range(63):
         off, cnt = u(0x3BA+4*i), u(0x4B6+4*i)
@@ -121,7 +150,7 @@ def build(src, out, ctx_dir=None):
     db.execute("insert into meta values('src',?)", (src,)); db.commit()
     print(dict(stats))
     for q in ("select count(*), sum(ok) from cre_spell where kind='known'", "select kind,count(*),sum(ok) from cre_spell group by kind",
-              "select count(*) from cre_item", "select count(*) from cre_item_orphan", "select count(*) from cre_effect"):
+              "select count(*) from cre_item", "select count(*) from cre_item_orphan", "select count(*) from cre_effect", "select count(*), count(distinct resref) from cre_feat"):
         print(q, db.execute(q).fetchall())
 
 XP_OFF = 10  # HoF: CR+10 [V, finding_kill_xp_hof_2026-12-18]; 0 = обычная сложность [I]

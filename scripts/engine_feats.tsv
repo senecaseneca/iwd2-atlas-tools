@@ -1,0 +1,174 @@
+# Черты в коде движка: составлено вручную по thierbig/iwd2r@b3c27f3c2 (декомпиляция ванильного IWD2); всё [F код]. Своими словами, без кода.
+# номер_черты	вид	текст
+# вид: need - требование движка (без IEex); eff - где движок читает черту при игре; take - что меняется в момент взятия черты;
+#      dead - ссылка в коде отключена; rel - черта, без которой требование не выполняется (текст - номер)
+0	need	(бард 11+ | жрец/друид/маг 7+ | паладин/рейнджер 15+ | чародей 8+) и Spellcraft 10+
+2	need	(бард 11+ | жрец/друид/маг 7+ | паладин/рейнджер 15+ | чародей 8+) и Spellcraft 10+
+51	need	(бард 11+ | жрец/друид/маг 7+ | паладин/рейнджер 15+ | чародей 8+) и Spellcraft 10+
+65	need	(бард 11+ | жрец/друид/маг 7+ | паладин/рейнджер 15+ | чародей 8+) и Spellcraft 10+
+1	need	DEX 15+
+3	need	нет
+4	need	маг, чародей или бард
+5	need	уровень вора 1+ и BAB 4+
+6	need	нет
+7	need	человек или дварф
+8	need	STR 13+ и Power Attack; следующий ранг - BAB 4+. Чтобы черта действовала, BAB 4+ нужен уже с 1-м рангом (CGameSprite::sub_763150)
+8	rel	47
+9	need	любой класс заклинателя (маг, чародей, бард, рейнджер, паладин, друид, жрец)
+10	need	нет
+11	need	уровень вора 10+
+12	need	нет
+13	need	DEX 13+
+14	need	DEX 13+ и BAB 2+
+15	need	нет
+16	need	DEX 13+
+17	need	уровень вора 1+ и Alchemy 8+
+18	need	ранг 2 требует уровня воина 4+ (особенность кода)
+19	need	INT 13+
+20	need	уровень варвара 1+
+21	need	уровень друида 3+
+22	need	уровень паладина 2+
+23	need	паладин 3+ или жрец 1+
+24	need	паладин 8+ и Martial Large Sword или Great Sword ранга 2+
+24	rel	43
+24	rel	41
+25	need	нет
+26	need	нет
+27	need	уровень вора 3+
+28	need	BAB 4+ и рейнджер, паладин, друид или жрец
+29	need	варвар, бард или паладин
+30	need	BAB 8+
+31	need	вор 10+ или монах 9+
+32	need	нет
+33	need	жрец 1+ или паладин 3+
+34	need	нет
+35	need	нет
+36	need	уровень барда 1+
+37	need	человек
+38	need	ранг 3 требует уровня воина 4+
+39	need	ранг 3 требует уровня воина 4+
+40	need	ранг 3 требует уровня воина 4+
+41	need	ранг 3 требует уровня воина 4+
+42	need	ранг 3 требует уровня воина 4+
+43	need	ранг 3 требует уровня воина 4+
+44	need	ранг 3 требует уровня воина 4+
+45	need	две специализации в оружии (ранг 3) и Concentration 4+
+46	need	человек, серый дварф или глубинный гном
+47	need	STR 13+
+48	need	нет
+49	need	DEX 13+
+50	need	серый дварф или полуорк, суммарный уровень 1
+52	need	нет
+53	need	ранг 3 требует уровня воина 4+
+54	need	ранг 3 требует уровня воина 4+
+55	need	ранг 3 требует уровня воина 4+
+56	need	ранг 3 требует уровня воина 4+
+57	need	ранг 3 требует уровня воина 4+
+58	need	уровень вора 10+
+59	need	человек, суммарный уровень 1
+60	need	нет
+61	need	нет
+62	need	нет
+63	need	нет
+64	need	нет
+66	need	нет
+67	need	(DEX 13+, WIS 13+ и BAB 8+) или монах 1+
+68	need	любой класс заклинателя
+69	need	нет
+70	need	нет
+71	need	Simple Small Blade и BAB 1+
+71	rel	57
+72	need	уровень друида 5+
+73	need	уровень друида 5+
+74	need	уровень друида 8+
+0	eff	урон холодом от заклинаний и предметов носителя x1,2 (CGameEffectDamage::ApplyEffect)
+2	eff	урон кислотой от носителя x1,2 (CGameEffectDamage::ApplyEffect)
+51	eff	урон электричеством от носителя x1,2 (CGameEffectDamage::ApplyEffect)
+65	eff	урон огнём от носителя x1,2 (CGameEffectDamage::ApplyEffect)
+1	eff	бросок атаки: штраф боя двумя оружиями для левой руки меньше на 4, как у рейнджера (CGameSprite::sub_73D080)
+70	eff	бросок атаки: штраф боя двумя оружиями меньше на 2, как у рейнджера (CGameSprite::sub_73D080)
+3	eff	ранг снимает штрафы навыков Hide, Move Silently, Pick Pocket за броню своей тяжести (CGameSprite::sub_7240A0)
+52	eff	без черты щит даёт штраф навыков Hide, Move Silently, Pick Pocket (CGameSprite::sub_724170)
+4	eff	минус 5 процентов провала арканных заклинаний за ранг (CGameSprite::sub_724430)
+5	eff	режим (кнопка на панели): скрытая атака накладывает кровотечение (CGameSprite::Damage; эффект режима IcewindCGameEffectFeatArterialStrike)
+27	eff	режим: скрытая атака замедляет цель (движение 50 процентов) (CGameSprite::Damage; IcewindCGameEffectFeatHamstring)
+11	eff	скрытая атака дополнительно снижает STR цели на 1 (CGameSprite::Damage)
+47	eff	режим: -N к атаке и +N к урону в ближнем бою (CGameSprite::sub_73CB10, Damage; IcewindCGameEffectFeatPowerAttack)
+19	eff	режим: -N к атаке (бонус AC даёт эффект режима) (CGameSprite::sub_73CB10; IcewindCGameEffectFeatExpertise)
+49	eff	режим стрельбы (IcewindCGameEffectFeatRapidShot)
+6	eff	слепота не снимает бонус DEX к AC (GetAC, sub_723DB0, sub_723EA0); не даёт -2 при слепоте (CGameEffectBlindness); ближний бой по невидимому без штрафа (sub_73D1B0, Hit)
+8	eff	после убийства в ближнем бою - дополнительный удар; ранг 1 - не чаще раза за 7 секунд, ранг 2 - без этого ограничения (CGameSprite::Damage)
+68	eff	можно колдовать в немоте (CGameSprite::Spell, SpellPoint, CheckSpellUseful)
+12	eff	скорость перемещения выше на ступень (CGameSprite::ProcessEffectList)
+13	eff	+1 AC против снарядов, если вторая рука пуста и оружие не двуручное (CDerivedStats::Reload)
+16	eff	+1 AC (CDerivedStats::Reload)
+14	eff	каждое попадание накладывает на цель слепоту или замедление (50/50, спасбросок Fortitude), кроме UNDEAD, GOLEM, ELEMENTAL (CGameSprite::Hit)
+7	eff	+2 к навыку Intimidate (CGameSprite::sub_763E40)
+10	eff	+2 к навыкам Diplomacy и Spellcraft (CGameSprite::sub_763E40)
+15	eff	+2 к навыку Concentration (CGameSprite::sub_763E40)
+25	eff	+2 к навыку Wilderness Lore (CGameSprite::sub_763E40)
+9	eff	+4 к навыку Concentration (CGameSprite::sub_763E40), а с ним - к проверке колдовства рядом с врагом и при ранении (Spell, SpellPoint)
+24	eff	+2 к атаке и урону по WYVERN, DRAKE, TANARI, CHIMERA, HALF_DRAGON, DRAGON (CGameSprite::sub_73D1B0, Damage)
+28	eff	+1 к атаке и +3 к урону по жрецам и друидам (CGameSprite::sub_73D1B0, Damage)
+29	eff	при HP не выше половины - эффект героического вдохновения (CGameEffectDamage::ApplyEffect)
+30	eff	+1 к диапазону критического удара (CGameSprite::GetCriticalHitBonus, Hit)
+31	eff	урон, половинящийся спасброском Reflex: даже при провале половина (без брони или в лёгкой) (CGameEffectDamage::CheckSave)
+32	eff	скорость оружия и заклинаний быстрее на 1 (CGameSprite::Swing, sub_755A70)
+33	eff	+2 к порогу изгнания нежити (CProjectileArea850A38::ApplyToTargets)
+36	eff	песня барда звучит ещё некоторое время после выключения (CGameSprite::SetModalState)
+46	eff	покупка дешевле на 5 процентов (черта открывшего лавку), продажа дороже на 5 (черта того, из чьей сумки продают) (CScreenStore); подробно - ctx.py econ
+48	eff	штраф стрельбы в упор -4 вместо -8 (CGameSprite::sub_73D1B0)
+50	eff	+4 к спасброску Fortitude против яда (CGameEffect::CheckSave)
+59	eff	+2 к спасброску Fortitude против яда (CGameEffect::CheckSave)
+58	eff	вор получает повторный спасбросок от очарования (CGameEffectCharm::ApplyEffect)
+60	eff	сложность спасброска заклинаний очарования +2 за ранг (CSpell::GetAbilityEffect)
+61	eff	сложность спасброска заклинаний эвокации +2 за ранг (CSpell::GetAbilityEffect)
+62	eff	сложность спасброска заклинаний некромантии +2 за ранг (CSpell::GetAbilityEffect)
+63	eff	сложность спасброска заклинаний трансмутации +2 за ранг (CSpell::GetAbilityEffect)
+64	eff	+2 за ранг к преодолению сопротивления магии (CSpell::GetAbilityEffect, CMessageAddEffect)
+66	eff	+50 к переносимому весу (CRuleTables::GetEncumbranceMod)
+71	eff	кинжалы и короткие мечи (типы предметов 16 и 19): DEX вместо STR к атаке, если выше (CGameSprite::sub_73CB10)
+23	eff	применений изгнания нежити SPIN970 = 3 + мод. Харизмы (всего не меньше 1) + ранг (CGameSprite::CheckStatsChange)
+21	eff	+ранг к числу смен формы друида (CRuleTables::GetMaxDruidShapeshifts)
+38	eff	бонусы атаки и урона по типу оружия и рангу (CGameSprite::sub_73D440)
+39	eff	бонусы атаки и урона по типу оружия и рангу (CGameSprite::sub_73D440)
+40	eff	бонусы атаки и урона по типу оружия и рангу (CGameSprite::sub_73D440)
+41	eff	бонусы атаки и урона по типу оружия и рангу (CGameSprite::sub_73D440)
+42	eff	бонусы атаки и урона по типу оружия и рангу (CGameSprite::sub_73D440)
+43	eff	бонусы атаки и урона по типу оружия и рангу (CGameSprite::sub_73D440)
+44	eff	бонусы атаки и урона по типу оружия и рангу (CGameSprite::sub_73D440)
+53	eff	бонусы атаки и урона по типу оружия и рангу (CGameSprite::sub_73D440)
+54	eff	бонусы атаки и урона по типу оружия и рангу (CGameSprite::sub_73D440)
+55	eff	бонусы атаки и урона по типу оружия и рангу (CGameSprite::sub_73D440)
+56	eff	бонусы атаки и урона по типу оружия и рангу (CGameSprite::sub_73D440)
+57	eff	бонусы атаки и урона по типу оружия и рангу (CGameSprite::sub_73D440)
+18	eff	бонусы атаки и урона по типу оружия и рангу (CGameSprite::sub_73D440)
+0	take	базовое сопротивление холоду +5
+2	take	базовое сопротивление кислоте +5
+51	take	базовое сопротивление электричеству +5
+65	take	базовое сопротивление огню +5
+7	take	базовый спасбросок Will +1
+15	take	базовый спасбросок Will +1
+26	take	базовый спасбросок Fortitude +2
+34	take	базовый спасбросок Will +2
+35	take	базовый спасбросок Reflex +2
+37	take	базовые спасброски Fortitude, Reflex, Will +1
+59	take	базовый спасбросок Reflex +1
+17	take	умение SPIN231
+45	take	умение SPIN197
+72	take	умение SPIN111
+73	take	умение SPIN245
+74	take	умение SPIN246
+67	take	умение SPIN232 за каждые 4 уровня персонажа
+47	take	умение SPIN275 (кнопка режима)
+19	take	умение SPIN276 (кнопка режима)
+5	take	умение SPIN277 (кнопка режима)
+27	take	умение SPIN278 (кнопка режима)
+49	take	умение SPIN279 (кнопка режима)
+69	take	HP и максимум HP +3 за ранг
+20	take	ещё одно применение ярости за ранг (SPIN236; SPIN260, если в этот момент получен 15-й уровень варвара)
+22	take	ещё одно применение SPIN152 за ранг
+23	take	ещё одно применение изгнания нежити SPIN970 за ранг
+14	dead	стилевой бонус в CheckStatsChange отключён: заглушка sub_75E930 в exe всегда даёт 0
+16	dead	стилевой бонус в CheckStatsChange отключён (заглушка sub_75E930)
+15	dead	стилевой бонус в CheckStatsChange отключён (заглушка sub_75E930)
