@@ -4,14 +4,15 @@
 Таблицы: lua_file(file,size,lines,sha1), lua_func(name,file,line,kind) kind: global|local|field|assign;
          lua_hook(file,line,addr,text) -- строки с адресами 0x00400000..0x00BFFFFF (патчи IEex: кандидаты на подмену функций exe);
          lua_token(token) -- все идентификаторы .lua (>=4 знаков, верхний регистр): для статуса переменной lua_or_table;
-         lua_setting(file,key,value) -- переключатели IEex_INI.lua и значения EX_XPCAP.lua (потолок уровня и опыта);
+         lua_setting(file,key,value) -- переключатели IEex_INI.lua, значения EX_XPCAP.lua (потолок уровня и опыта) и настройки
+           компонентов ex_… из IEex_WEIDU.lua (только записанные в одну строку; ключ в верхнем регистре);
          lua_feat(feat,name,file,line,func,how) -- где Lua читает черту существа: how=has (бит), rank (счётчик), ref (по имени ME_…);
            feat -- номер или NULL, если черта названа именем (name);
          lua_src(name,file,line,body) -- тексты функций требований черт Feats_* и Prereq_* (без комментариев);
          lua_featmax(feat,max,file,line) -- таблица IEex_Feats_DefaultMaxPips (сколько рангов у движковой черты без записи B3FEATEX);
          meta. Комментарии --… и --[[…]] при поиске черт и функций требований не читаются. Парсинг построчный (регулярные выражения), не полный Lua-парсер [I]."""
 import argparse, hashlib, os, re, sqlite3, sys, time
-SCHEMA = "5"
+SCHEMA = "6"
 RE_FUNC = [(re.compile(r'^\s*local\s+function\s+([A-Za-z_][\w]*)\s*\('), 'local'),
            (re.compile(r'^\s*function\s+([A-Za-z_][\w\.:]*)\s*\('), 'global'),
            (re.compile(r'^\s*(?:local\s+)?([A-Za-z_][\w\.]*)\s*=\s*function\s*\('), 'assign')]
@@ -100,6 +101,9 @@ def settings(fn, text):
         return [(m.group(1).upper(), m.group(2)) for m in re.finditer(r'^\s*\["(EX_\w+)"\]\s*=\s*(true|false)', text, re.M)]
     if f == 'ex_xpcap.lua':
         return [(m.group(1).upper(), m.group(2)) for m in re.finditer(r'^\s*(level_cap|xp_cap)\s*=\s*(-?\d+)', text, re.M)]
+    if f == 'ieex_weidu.lua':     # настройки компонентов: ex_имя = значение в одну строку (таблицы на несколько строк пропускаются)
+        return [(m.group(1).upper(), m.group(2)) for m in re.finditer(r'^(ex_\w+)[ \t]*=[ \t]*([^\r\n]*?)[ \t]*(?:--[^\r\n]*)?\r?$', text, re.M)
+                if m.group(2) and m.group(2).count('{') == m.group(2).count('}') and len(m.group(2)) <= 300]
     return []
 
 

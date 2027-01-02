@@ -63,7 +63,7 @@ class Game:
         # настройки IEex: потолок уровня, надбавка уровня рас (ECL), штраф за мультикласс
         self.set = {}
         if has(lua, "lua_setting"):
-            for f, k, v in lua.execute("select file, key, value from lua_setting"): self.set[k.upper()] = v
+            for f, k, v in lua.execute("select file, key, value from lua_setting where lower(file) != 'ieex_weidu.lua'"): self.set[k.upper()] = v
         self.known = bool(self.set)
         on = lambda k: self.set.get(k) == "true"
         if not self.known: self.cap, self.xpcap = len(self.xplevel), -1

@@ -43,3 +43,4 @@ Q41	по коду движка	feat POWER_ATTACK	Что затронет изм�
 Q42	только база	feat 16	Какие черты требуют Dodge?	88 ME_MOBILITY && 93 ME_SPRING_ATTACK && 96 ME_WHIRLWIND_ATTACK
 Q43	по коду движка	feat 8	Сколько рангов у Cleave и когда он действует?	максимум рангов: 2 && BAB 4\+ нужен уже с 1-м рангом
 Q44	только база	feat new	Какой номер у новой черты и где лежит её ранг у существа?	Следующий номер: 114 && 0x30A
+Q45	только база	feat 47	Удваивает ли Power Attack урон двуручным оружием в этой установке?	EX_DOUBLE_POWER_ATTACK_DAMAGE_FOR_TWO_HANDED_WEAPONS = (true|false)

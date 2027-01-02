@@ -120,6 +120,10 @@ class Feats:
                 if role == "spawns": self.spawned[c].add(src)
                 else: self.rest[c].add(src.split(":", 1)[-1])
         self.lua_words = {t for t, in lua.execute("select token from lua_token")} if X.has(lua, "lua_token") else set()
+        self.weidu = None                                               # настройки IEex_WEIDU.lua: ИМЯ -> значение
+        if X.has(lua, "lua_setting"):
+            found = {k: v for k, v in lua.execute("select key, value from lua_setting where lower(file)='ieex_weidu.lua'")}
+            if found: self.weidu = found
 
         # спеллы FE_<черта>_<ранг>, умения SPIN*, MEMODFEA
         spl = X.open_db(d, "atlas_spl", False)
@@ -299,6 +303,16 @@ def requirements(b, fid):
     if legend: print("  Обозначения: " + "; ".join(legend) + ".")
 
 
+def show_settings(b, lines):
+    print("  настройки IEex вашей игры: значения из IEex_WEIDU.lua, что они меняют - по коду Lua [F]:")
+    if b.weidu is None:
+        print("    не записаны в atlas_lua: rebuild_all.py … --only lua")
+    for t in lines:
+        name, _, desc = t.partition(" ")
+        value = "?" if b.weidu is None else b.weidu.get(name, "не задана")
+        print("    - %s = %s: %s" % (name, value, desc))
+
+
 def spin_names(b, text):
     return re.sub(r"SPIN\d+", lambda m: "%s «%s»" % (m.group(0), b.spl_names[m.group(0)]) if b.spl_names.get(m.group(0)) else m.group(0), text)
 
@@ -316,6 +330,9 @@ def effects(b, fid):
             print("  в момент взятия (создание героя, повышение уровня, AddFeat; у CRE из файла - не происходит):")
             for t in e["take"]: print("    - " + spin_names(b, t))
         for t in e.get("dead", []): print("  не работает: " + t)
+    if e.get("set"):
+        found = True
+        show_settings(b, e["set"])
     lua = collections.OrderedDict()
     for f, ln, func, how in b.reads.get(fid, []):
         if not func.startswith(("Feats_", "Prereq_")): lua.setdefault((f, func), {}).setdefault(how, []).append(ln)
@@ -374,7 +391,10 @@ def impact(b, fid):
     for c, n in sorted(foes, key=lambda x: (-copies(x[0]), b.sources(x[0]).startswith("ссылок"), x[0]))[:12]: print("      " + b.who(c, n))
     if len(foes) > 12: print("      … ещё %d (полный список: ctx.py sql \"select resref, count from cre_feat where feat=%d\")" % (len(foes) - 12, fid))
     if others:
-        print("    прочие (союзники, нейтральные, служебные): %d, например %s" % (len(others), short([b.name_of(c) for c, n in others], 5)))
+        hp = lambda c: b.cre.get(c, (0, 0))[1]
+        strong = [c for c, n in sorted(others, key=lambda x: (hp(x[0]) >= 900, -hp(x[0]), x[0]))]
+        print("    не враги по файлу CRE (EA <= 200 или служебные): %d; среди них бывают противники, которых скрипт делает враждебными [I]" % len(others))
+        print("      самые живучие: %s" % short(["%s HP %d" % (b.name_of(c), hp(c)) for c in strong], 6))
     if forms:
         ieex = sum(1 for c, n in forms if c in b.ieex_forms)
         print("    формы превращения (Дикий облик и т.п.), в игре не стоят: %d CRE, например %s" % (len(forms), short([b.name_of(c) for c, n in forms], 4)))
@@ -392,6 +412,8 @@ def changes(b, fid):
     print("  требования: функции Lua и колонки PREREQUISITE_FUNCTION / INCREMENTABLE_FUNCTION в %s" % tbl)
     print("  максимум рангов: колонка MAX там же; кому выдаётся сама: колонки классов, доменов и рас в FEATS.2DA")
     print("  эффект: код движка меняется только хуками IEex; Lua-эффекты - в override (файлы выше, если есть); спеллы FE_%d_<ранг>.SPL" % fid)
+    if b.eng.get(fid, {}).get("set"):
+        print("  настройки IEex: значения в override\\IEex_WEIDU.lua; компоненты меняют их через REPLACE_TEXTUALLY (пример - class_revisions.tpa)")
     print("  существам: бит %d в слове 0x%X CRE%s; при загрузке из файла бонусы взятия (спасброски, сопротивления, умения, FE_-спеллы) сами не появляются"
           % (fid % 32, 0x1C0 + 4 * (fid // 32), ", ранг - байт 0x%X" % off if off is not None else " (рангового байта нет)"))
     if fid >= 112:
