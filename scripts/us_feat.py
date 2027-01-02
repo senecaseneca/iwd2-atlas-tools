@@ -16,6 +16,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 LAST_ENGINE = 74                      # 0..74 - черты движка, дальше - IWD2EE (B3FEATS)
 CLASSES = ("BBN", "BRD", "CLR", "DRD", "FTR", "MNK", "PAL", "RGR", "ROG", "SOR", "WIZ")
 CLASS_RU = dict(zip(CLASSES, ("варвар", "бард", "жрец", "друид", "воин", "монах", "паладин", "рейнджер", "вор", "чародей", "маг")))
+RACE_TO = {0x10000: "человеку", 0x10001: "аасимару", 0x10002: "тифлингу", 0x20000: "эльфу", 0x20001: "дроу", 0x20002: "дикому эльфу",
+           0x30000: "полуэльфу", 0x40000: "дварфу", 0x40001: "золотому дварфу", 0x40002: "серому дварфу", 0x50000: "лёгконогому халфлингу",
+           0x50001: "крепкому халфлингу", 0x50002: "призрачному халфлингу", 0x60000: "гному", 0x60001: "глубинному гному", 0x70000: "полуорку"}
 FEATCLAS = dict(zip(CLASSES, ("BARBARIAN", "BARD", "CLERIC", "DRUID", "FIGHTER", "MONK", "PALADIN", "RANGER", "ROGUE", "SORCERER", "WIZARD")))
 LEGEND = (  # (что искать в тексте функции, пояснение); смещения CGameSprite = смещение в CRE + 0x59C
     (r"0x626\b", "0x626 - суммарный уровень"),
@@ -225,7 +228,18 @@ class Feats:
         groups = sorted(by.items())
         parts = ["%s %d" % (", ".join(v), n) for n, v in sorted(groups, reverse=True) if v != groups[0][1]]
         parts.append("остальные %d" % groups[0][0] if len(groups) > 1 else "любой класс %d" % groups[0][0])
-        return "всего за %d уровней одного класса: %s (+1 человеку и крепкому халфлингу)" % (level, "; ".join(parts))
+        return "всего за %d уровней одного класса: %s (%s)" % (level, "; ".join(parts), self.race_bonus())
+
+    def race_bonus(self):
+        """Черты сверх уровней по расе при создании: движок даёт +1 человеку и крепкому халфлингу, таблица IEex задаёт итог по расам."""
+        table = {int(k, 16): int(v) for k, v in re.findall(r"\[0x([0-9A-Fa-f]+)\]\s*=\s*(\d+)", (self.weidu or {}).get("EX_EXTRA_FEAT_RACES", ""))}
+        if not table: return "+1 человеку и крепкому халфлингу по коду движка; настройки IEex не прочитаны"
+        for r in (0x10000, 0x50001): table.setdefault(r, 1)
+        by = collections.defaultdict(list)
+        for r, n in sorted(table.items()):
+            if n: by[n].append(RACE_TO.get(r, "расе 0x%X" % r))
+        text = "; ".join("+%d %s" % (n, ", ".join(v)) for n, v in sorted(by.items())) or "никому"
+        return "при создании по расе ещё %s - настройка IEex ex_extra_feat_races" % text
 
     def budget_levels(self):
         lv = [str(l) for l in sorted(self.featlvl) if self.featlvl[l] and l <= 30]
@@ -366,7 +380,7 @@ def impact(b, fid):
             if rows: print("    %s: %s" % (title, ", ".join("%s%s %d" % (cn, " (%s)" % CLASS_RU[cn] if cn in CLASS_RU else "", v) for cn, v in rows)))
     else:
         print("  Сама никому не выдаётся (нули в FEATS.2DA) [F].")
-    print("  %s берут за очки черт; %s [F таблицы + код GetExtraFeats]." % ("Остальные герои" if g else "Герои", b.budget_text()))
+    print("  %s берут за очки черт; %s [F таблицы, код GetExtraFeats, настройки IEex]." % ("Остальные герои" if g else "Герои", b.budget_text()))
     need = b.needed_by(fid)
     if need:
         print("  Другие черты, где она в требованиях (иногда только для следующих рангов или как один из вариантов - см. их карточки):")

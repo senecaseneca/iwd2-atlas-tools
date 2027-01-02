@@ -179,11 +179,11 @@
 30	set	EX_3E_IMPROVED_CRITICAL при true оружие типов ITM 16, 19, 20, 57, 69 получает ещё +1 к диапазону критического удара (ятаганы +2) сверх движкового +1
 71	set	EX_WEAPON_FINESSE_DAMAGE_BONUS при true кинжалы и короткие мечи добавляют к урону половину бонуса DEX, если это больше бонуса STR
 71	set	EX_ELF_LARGE_SWORD_WEAPON_FINESSE при true эльф с этой чертой и длинным мечом атакует с DEX вместо STR (урон - половина DEX, если включён предыдущий)
-48	set	EX_PNP_RANGED_PENALTY_WITHOUT_PRECISE_SHOT_TO_AVOID_HITTING_ALLY при true стрельба без этой черты получает -4 к атаке, если рядом с целью (100) есть союзник стрелка
+48	set	EX_PNP_RANGED_PENALTY_WITHOUT_PRECISE_SHOT_TO_AVOID_HITTING_ALLY включено при любом значении, кроме false (0 тоже): дальняя атака без этой черты получает -4, если рядом с целью (100) союзник стрелка (у касательных атак заклинаний проверяются союзники цели); само число в расчёт не идёт
 4	set	EX_ARMORED_ARCANA_MULTIPLIER IEex умножает ранг на это число, а движок снимает 5% провала за единицу: каждый ранг даёт 5 x значение процентов
 10	set	EX_COURTEOUS_MAGOCRACY_CHARISMA_BONUS столько Харизмы добавляется покупателю, когда открывается лавка; класс торговца код не проверяет
 11	set	EX_CRIPPLING_STRIKE_PROGRESSION в уроне через EXDAMAGE скрытая атака снимает STR по уровню вора: {уровень = STR}
 27	set	EX_HAMSTRING_SNEAK_ATTACK_COST в уроне через EXDAMAGE режим отнимает столько кубиков скрытой атаки
 5	set	EX_ARTERIAL_STRIKE_PROGRESSION в уроне через EXDAMAGE: {уровень вора = {сила кровотечения, минус кубики скрытой атаки}}
-57	set	EX_MELEE_TOUCH_ATTACK_PROFICIENCY_FEAT если равно номеру этой черты, её ранг даёт бонус касательным атакам ближнего боя
-55	set	EX_RANGED_TOUCH_ATTACK_PROFICIENCY_FEAT если равно номеру этой черты, её ранг даёт бонус дальним касательным атакам
+57	set	EX_MELEE_TOUCH_ATTACK_PROFICIENCY_FEAT если равно номеру этой черты, её ранг даёт бонус касательным атакам ближнего боя (WSPECIAL.2DA, колонка HIT)
+55	set	EX_RANGED_TOUCH_ATTACK_PROFICIENCY_FEAT если равно номеру этой черты, её ранг даёт бонус дальним касательным атакам (WSPECIAL.2DA, колонка HIT)
